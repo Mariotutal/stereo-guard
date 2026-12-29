@@ -12,6 +12,8 @@ App-specific microphone selection is the first defense when an app opens a heads
 
 A menu-bar app using `SMAppService` would offer visible controls and app-owned background registration. Apple's agent API expects a plist inside an app bundle. Bundling, signing, notarization, and releases add distribution work beyond this small source-built CLI. Keep the per-user LaunchAgent for now; use an app bundle if a GUI becomes a goal.
 
+The installer preview now bundles a small native setup/control window. It delegates activation to the same per-user CLI installer, so it preserves the existing service and rollback model. Package installation only places the app in the user's home Applications folder; it runs no package scripts and does not activate the helper as root. A persistent menu-bar app with `SMAppService` remains a separate future step.
+
 ## Policy and privacy
 
 Names are used only for first-install discovery. Local configuration pins stable UIDs, so renames and changes to transient Core Audio IDs do not affect policy. Personal IDs are never committed. A preferred device must be alive and have input streams. Other microphone selections are respected; pause permits intentional headset use.

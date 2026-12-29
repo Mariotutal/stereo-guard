@@ -21,7 +21,20 @@ Using a Bluetooth headset's microphone can reduce music playback quality. Mic Gu
 
 No third-party packages or audio drivers are required. The installed executable does not need a compiler to run.
 
-## Build and install
+## Graphical installer preview
+
+A native `.pkg` installer and setup window are now available. The installer adds **Zone Vibe Mic Guard** to your own Applications folder. Open the app with your headset connected and click **Enable / Update**. Pause, resume, and removal also work from this window; recipients need no Terminal or developer tools.
+
+The current package is a **local, unsigned and unnotarized preview**, not a signed public release. See [installer build, signing, and verification instructions](Installer/README.md). Developer ID signing and notarization are still required for the intended public distribution workflow.
+
+Developers can build it with:
+
+```sh
+bash Installer/build-package.sh 0.3.0
+bash Installer/check-package.sh dist/ZoneVibeMicGuard-0.3.0-universal-preview-unsigned.pkg
+```
+
+## Build and install from source
 
 ```sh
 git clone https://github.com/Mariotutal/zone-vibe-mic-guard.git

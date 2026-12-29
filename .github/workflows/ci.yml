@@ -16,3 +16,7 @@ jobs:
           .build/native/micguard install --stage-root "$RUNNER_TEMP/micguard stage & paths" \
             --blocked-input-uid test-headset --preferred-input-uid test-mic
           plutil -lint "$RUNNER_TEMP/micguard stage & paths/Library/LaunchAgents/local.zonevibe.micguard.plist"
+      - name: Build universal installer preview
+        run: bash Installer/build-package.sh 0.3.0
+      - name: Validate installer package
+        run: bash Installer/check-package.sh dist/ZoneVibeMicGuard-0.3.0-universal-preview-unsigned.pkg
