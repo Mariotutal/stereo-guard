@@ -30,4 +30,13 @@ The installed Command Line Tools had stale private SwiftPM manifest interfaces a
 
 ## Free distribution routes
 
-Source, an explicitly unsigned/unnotarized package, and a source-building Homebrew formula are supported distribution choices. Prior hosted CI runs never executed steps: GitHub reported that it could not acquire an arm64 runner because of capacity constraints. The workflow now requests `macos-15-intel`; this change alone is not evidence that CI passed.
+Source, an explicitly unsigned/unnotarized package, and a source-building Homebrew formula are supported distribution choices. Prior hosted CI runs never executed steps: GitHub reported that it could not acquire an arm64 runner because of capacity constraints.
+
+After the workflow switched to `macos-15-intel`:
+
+- [zone-vibe-mic-guard main CI](https://github.com/Mariotutal/zone-vibe-mic-guard/actions/runs/52572682520) passed: Swift tests, native build, staged install, universal package build, and package checks.
+- [v0.3.0 tag CI](https://github.com/Mariotutal/zone-vibe-mic-guard/actions/runs/52572682789) passed the same hosted checks.
+- [Homebrew tap CI](https://github.com/Mariotutal/homebrew-tap/actions/runs/52573098657) passed on Intel: `brew install --build-from-source` from the published archive, then formula smoke and staged-install tests.
+- Locally on Apple Silicon/macOS 27.2.1: the published source archive built, downloaded release assets matched `SHA256SUMS`, `brew test mariotutal/tap/zone-vibe-mic-guard` passed, and the unsigned package check passed. These checks did not replace or reactivate the running helper.
+
+Hosted Intel CI compiles and runs tests; it is not a substitute for physical Intel or older-macOS hardware validation.

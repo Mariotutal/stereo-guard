@@ -83,6 +83,18 @@ Once enabled, control the installed helper from any directory:
 ```sh
 "$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" pause --minutes 30
 "$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" resume
+"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" status
 ```
+
+The first install normally finds one Zone Vibe 100 and the built-in microphone. To choose devices yourself:
+
+```sh
+"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" devices
+"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" configure \
+  --blocked-input-uid 'HEADSET_INPUT_UID_FROM_DEVICES' \
+  --preferred-input-uid 'PREFERRED_MIC_UID_FROM_DEVICES'
+```
+
+Device IDs stay on your Mac. Redact them before sharing status output.
 
 The helper controls the system default input only. App-specific headset selections can still reduce playback quality; choose System Default or the preferred mic in call apps. macOS 13+ compatibility is declared; physical testing so far covers Apple Silicon on macOS 27.2.1. Intel/older-macOS runtime testing remains outstanding.

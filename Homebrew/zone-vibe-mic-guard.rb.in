@@ -7,8 +7,11 @@ class ZoneVibeMicGuard < Formula
   license "MIT"
 
   depends_on :macos
-  depends_on macos: :ventura
   uses_from_macos "swift" => :build
+
+  on_macos do
+    depends_on macos: :ventura
+  end
 
   def install
     system "/bin/sh", "build.sh"
