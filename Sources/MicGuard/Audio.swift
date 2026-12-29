@@ -40,6 +40,23 @@ enum Audio {
         try check(AudioObjectGetPropertyData(id, &property, 0, nil, &size, &value), "Read audio property")
         return value
     }
+    static func inputVolume(_ id: AudioObjectID) -> Float? {
+        var property = address(kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeInput)
+        var value: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &value) == noErr else { return nil }
+        return value
+    }
+    static func setInputVolume(_ id: AudioObjectID, _ volume: Float) throws {
+        var property = address(kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeInput)
+        var settable = DarwinBoolean(false)
+        guard AudioObjectHasProperty(id, &property),
+              AudioObjectIsPropertySettable(id, &property, &settable) == noErr,
+              settable.boolValue else { return }
+        var value = volume
+        try check(AudioObjectSetPropertyData(id, &property, 0, nil,
+                                            UInt32(MemoryLayout<Float32>.size), &value), "Set microphone volume")
+    }
     static func sampleRate(_ id: AudioObjectID) -> Double {
         var property = address(kAudioDevicePropertyNominalSampleRate)
         var value: Double = 0
@@ -85,7 +102,8 @@ enum Audio {
                                    transport: (try? scalar(id, kAudioDevicePropertyTransportType)) ?? Transport.unknown,
                                    sampleRate: sampleRate(id),
                                    inputChannels: inputChannels,
-                                   outputChannels: outputChannels)
+                                   outputChannels: outputChannels,
+                                   inputVolume: inputVolume(id))
         }
         return try AudioSnapshot(devices: devices,
                                  inputID: scalar(system, kAudioHardwarePropertyDefaultInputDevice),

@@ -32,18 +32,21 @@ Enforcement never depends on the menu, the quality heuristic, or the client list
 - Re-register listeners after wake and after a Core Audio service restart.
 - Verify every microphone change and retry with capped backoff.
 - launchd KeepAlive restarts the helper if it exits.
-- Leave output, volume, EQ, and Bluetooth connections unchanged.
+- Leave output, output volume, EQ, and Bluetooth connections unchanged.
+- Input-volume lock is optional and applies only when the chosen microphone exposes a settable input volume.
 - Do not record audio, request microphone permission, or use private APIs.
 - Do not restart `coreaudiod` or change system Bluetooth settings.
 - Process-object inspection is read-only and optional on older macOS.
 
-macOS has no public API to freeze the default input or to disable a headset microphone. Stereo Guard therefore restores the preferred input after a change. Paid tools that advertise Output Only still cannot stop every app from opening a headset mic.
+macOS has no public API to freeze the default input or to disable a headset microphone. On the development Mac, `kAudioDevicePropertyIsHidden` and `kAudioDevicePropertyDeviceCanBeDefaultDevice` are read-only. Stereo Guard therefore restores the preferred input after a change. Paid tools that advertise Output Only still cannot stop every app from opening a headset mic.
+
+Headset battery is read from `pmset -g accps` when macOS reports it. On this Mac that listing includes Zone Vibe 100. `system_profiler` omitted the same level. Battery is diagnosis only and is not used for enforcement.
 
 ## Policy
 
-A device is blocked when it is a Bluetooth or Bluetooth LE input, or when it matches an explicitly configured blocked UID. USB, built-in, and other non-Bluetooth microphones are respected. If the preferred microphone is unavailable, the helper waits.
+A device is blocked when it is a Bluetooth or Bluetooth LE input, an optional Continuity input, or an explicitly configured blocked UID. Preferred, fallback, and allow-listed microphones are never restored away. USB and other unblocked microphones are respected. If the preferred microphone is unavailable, the helper tries each fallback in order, then waits.
 
-Pause lets the user keep a headset mic on purpose. Timed pauses expire automatically.
+Pause lets the user keep a headset mic on purpose. Timed pauses expire automatically. `use-headset` pauses protection and selects a headset microphone.
 
 Stable Core Audio UIDs are stored locally. Device names are used only for display.
 
@@ -59,4 +62,4 @@ Installing Stereo Guard stops the older Zone Vibe Mic Guard login helper if it i
 
 ## Limits
 
-App-specific microphone selection can still open a headset mic. Call apps should use System Default or the preferred Mac microphone. Signed/notarized distribution, fallback microphones, and a public Output Only API remain future work.
+App-specific microphone selection can still open a headset mic. Call apps should use System Default or the preferred Mac microphone. Signed/notarized distribution and a public Output Only API remain future work.

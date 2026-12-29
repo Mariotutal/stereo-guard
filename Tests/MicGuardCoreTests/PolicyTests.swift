@@ -54,6 +54,23 @@ import Foundation
             #expect(decide(headset, devices: [headset, device]) == .preferredUnavailable)
         }
     }
+    @Test func testFallbackIsUsedWhenPreferredMicrophoneIsUnavailable() throws {
+        let withFallback = try Configuration(preferredInputUID: builtIn.uid, fallbackInputUIDs: [external.uid])
+        #expect(decide(headset, devices: [headset, external], configuration: withFallback) == .restore(3))
+    }
+    @Test func testAllowedHeadsetAndPreferredHeadsetAreRespected() throws {
+        let allowed = try Configuration(preferredInputUID: builtIn.uid, allowedInputUIDs: [headset.uid])
+        #expect(decide(headset, configuration: allowed) == .unchanged)
+        let preferredHeadset = try Configuration(preferredInputUID: headset.uid)
+        #expect(decide(headset, configuration: preferredHeadset) == .unchanged)
+    }
+    @Test func testContinuityIsBlockedOnlyWhenEnabled() throws {
+        let phone = InputDevice(id: 5, uid: "iphone-mic", name: "iPhone Microphone", hasInput: true,
+                                transport: Transport.continuityWireless)
+        #expect(decide(phone, devices: [phone, builtIn]) == .unchanged)
+        let blocked = try Configuration(preferredInputUID: builtIn.uid, blockContinuityInputs: true)
+        #expect(decide(phone, devices: [phone, builtIn], configuration: blocked) == .restore(2))
+    }
     @Test func testPauseAndExpiration() {
         let now = Date()
         #expect(decide(headset, pause: PauseState(paused: true)) == .paused)
@@ -64,9 +81,8 @@ import Foundation
     @Test func testInvalidAndUnsupportedConfigurationIsRejected() throws {
         #expect(throws: (any Error).self) { _ = try Configuration(preferredInputUID: "x", blockedInputUID: "x") }
         #expect(throws: (any Error).self) { _ = try Configuration(preferredInputUID: "") }
-        #expect(throws: (any Error).self) {
-            _ = try Configuration(preferredInputUID: "mic", blockBluetoothInputs: false)
-        }
+        let monitorOnly = try Configuration(preferredInputUID: builtIn.uid, blockBluetoothInputs: false)
+        #expect(decide(headset, configuration: monitorOnly) == .unchanged)
     }
     @Test func testDiscoveryFindsBuiltInMicrophoneWithoutAHeadsetName() throws {
         #expect(try Configuration.discover(in: [headset, builtIn]) == config)
@@ -78,7 +94,28 @@ import Foundation
         let decoded = try JSONDecoder().decode(Configuration.self, from: legacy)
         #expect(decoded.blockBluetoothInputs)
         #expect(decoded.preferredInputUID == "BuiltInMicrophoneDevice")
+        #expect(decoded.fallbackInputUIDs.isEmpty)
+        #expect(!decoded.blockContinuityInputs)
         try decoded.validate()
+    }
+    @Test func testVolumeLockRequiresALevelBetweenZeroAndOne() throws {
+        #expect(throws: (any Error).self) {
+            _ = try Configuration(preferredInputUID: "mic", lockInputVolume: true)
+        }
+        _ = try Configuration(preferredInputUID: "mic", lockInputVolume: true, lockedInputVolume: 0.4)
+    }
+    @Test func testAccessoryBatteryParserReadsPmsetOutput() {
+        let text = """
+        Now drawing from 'AC Power'
+         -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining present: true
+         -MX Ergo (id=2)\t100%;
+         -Zone Vibe 100 (id=3)\t60%; discharging present: true
+        """
+        let levels = AccessoryBattery.parse(text)
+        #expect(levels["Zone Vibe 100"] == 60)
+        #expect(levels["MX Ergo"] == 100)
+        #expect(levels["InternalBattery-0"] == nil)
+        #expect(AccessoryBattery.level(for: "Zone Vibe 100", in: levels) == 60)
     }
     @Test func testPlaybackQualityUsesBluetoothOutputFormat() {
         #expect(PlaybackQuality.assess(output: stereoOutput) == .stereo)

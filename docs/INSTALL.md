@@ -2,7 +2,7 @@
 
 No Apple Developer membership is required. The prebuilt package is unsigned and unnotarized.
 
-Stereo Guard 0.4.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
+Stereo Guard 0.5.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
 
 ## 1. Download the installer
 
@@ -52,6 +52,19 @@ If the older helper is already running, install Stereo Guard and choose **Enable
 ```
 
 By default, Stereo Guard blocks Bluetooth headset microphones and restores the preferred microphone. USB and other non-Bluetooth microphones stay available.
+
+You can also set fallbacks, allow a specific headset mic, allow Bluetooth headset microphones, block the iPhone Continuity microphone, or lock input volume:
+
+```sh
+"$HOME/Library/Application Support/StereoGuard/micguard" configure \
+  --fallback-input-uid 'FALLBACK_MIC_UID'
+"$HOME/Library/Application Support/StereoGuard/micguard" configure \
+  --allow-input-uid 'HEADSET_MIC_UID'
+"$HOME/Library/Application Support/StereoGuard/micguard" configure --allow-bluetooth
+"$HOME/Library/Application Support/StereoGuard/micguard" configure --block-continuity
+"$HOME/Library/Application Support/StereoGuard/micguard" configure --lock-input-volume current
+"$HOME/Library/Application Support/StereoGuard/micguard" use-headset
+```
 
 ## Pause and status
 

@@ -50,3 +50,16 @@ Hosted Intel CI compiles and runs tests; it is not a substitute for physical Int
 - Live Core Audio probe on this Mac reported Stereo while Zone Vibe 100 was the output.
 - Built and structurally checked `dist/StereoGuard-0.4.0-universal-preview-unsigned.pkg`.
 - The previously installed Zone Vibe Mic Guard helper was left running and was not replaced during this preview build.
+
+## Stereo Guard 0.5.0 local preview
+
+- Confirmed on this Mac that hiding a device and changing whether it can be the default input are read-only Core Audio properties.
+- Confirmed input volume is settable on the MacBook microphone and the Zone Vibe 100 input.
+- Zone Vibe 100 did not report a battery level in `system_profiler`. `pmset -g accps` reported 60%. Logi Tune showed the same headset battery, with the Devices page at 70% during that check.
+- Added fallbacks, allow lists, optional Continuity blocking, optional input-volume lock, `use-headset`, and headset battery display.
+- Allowing Bluetooth headset microphones is a valid configuration; protection then leaves those inputs unchanged.
+- 22 Swift Testing tests passed locally.
+- Native helper reported Stereo playback and Zone Vibe 100 battery at 60%.
+- Staged install with spaces and special characters in the path passed.
+- Built and structurally checked `dist/StereoGuard-0.5.0-universal-preview-unsigned.pkg`.
+- The previously installed Zone Vibe Mic Guard helper was left running and was not replaced.

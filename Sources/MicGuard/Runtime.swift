@@ -115,6 +115,7 @@ final class GuardRuntime {
             case .paused: break
             case .unchanged:
                 failures = 0; nextAttempt = .distantPast
+                try lockVolumeIfNeeded(configuration: configuration, input: audio.input)
                 let quality = PlaybackQuality.assess(output: audio.output)
                 report("active", "Monitoring; playback is \(quality.label.lowercased()).")
             case .preferredUnavailable:
@@ -125,7 +126,7 @@ final class GuardRuntime {
                 let currentID = try Audio.scalar(Audio.system, kAudioHardwarePropertyDefaultInputDevice)
                 guard currentID == audio.inputID else { scheduleCheck(); return }
                 try Audio.setInput(id)
-                verificationUID = configuration.preferredInputUID
+                verificationUID = audio.devices.first(where: { $0.id == id })?.uid ?? configuration.preferredInputUID
                 nextAttempt = Date().addingTimeInterval(0.3)
                 report("restoring", "Requested preferred microphone; awaiting Core Audio confirmation.")
                 queue.asyncAfter(deadline: .now() + .milliseconds(400)) { [weak self] in self?.check() }
@@ -135,5 +136,14 @@ final class GuardRuntime {
             nextAttempt = Date().addingTimeInterval(min(pow(2, Double(failures - 1)), 30))
             report("error", "\(error)")
         }
+    }
+
+    /// Volume lock is optional and only applies to the microphone currently in use.
+    /// Devices that do not expose a settable input volume are left alone.
+    private func lockVolumeIfNeeded(configuration: Configuration, input: InputDevice?) throws {
+        guard configuration.lockInputVolume, let volume = configuration.lockedInputVolume,
+              let input, input.hasInput, !configuration.blocks(input) else { return }
+        if let current = input.inputVolume, abs(current - volume) < 0.01 { return }
+        try Audio.setInputVolume(AudioObjectID(input.id), volume)
     }
 }

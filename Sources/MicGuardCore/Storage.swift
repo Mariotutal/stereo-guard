@@ -53,6 +53,20 @@ public struct Health: Codable {
     }
 }
 
+public struct StatusInput: Codable, Equatable {
+    public var name: String
+    public var uid: String
+    public var bluetooth: Bool
+    public var continuity: Bool
+    public var current: Bool
+    public var allowed: Bool
+
+    public init(name: String, uid: String, bluetooth: Bool, continuity: Bool, current: Bool, allowed: Bool) {
+        self.name = name; self.uid = uid; self.bluetooth = bluetooth
+        self.continuity = continuity; self.current = current; self.allowed = allowed
+    }
+}
+
 public struct StatusReport: Codable, Equatable {
     public var product: String
     public var policy: String
@@ -63,11 +77,25 @@ public struct StatusReport: Codable, Equatable {
     public var clients: [String]
     public var health: String
     public var helper: String
+    public var preferredUID: String
+    public var fallbackUIDs: [String]
+    public var allowedUIDs: [String]
+    public var blockBluetooth: Bool
+    public var blockContinuity: Bool
+    public var lockInputVolume: Bool
+    public var battery: String
+    public var inputs: [StatusInput]
 
     public init(product: String = "Stereo Guard", policy: String, input: String, output: String,
-                quality: String, qualityDetail: String, clients: [String], health: String, helper: String) {
+                quality: String, qualityDetail: String, clients: [String], health: String, helper: String,
+                preferredUID: String = "", fallbackUIDs: [String] = [], allowedUIDs: [String] = [],
+                blockBluetooth: Bool = true, blockContinuity: Bool = false, lockInputVolume: Bool = false,
+                battery: String = "", inputs: [StatusInput] = []) {
         self.product = product; self.policy = policy; self.input = input; self.output = output
         self.quality = quality; self.qualityDetail = qualityDetail; self.clients = clients
         self.health = health; self.helper = helper
+        self.preferredUID = preferredUID; self.fallbackUIDs = fallbackUIDs; self.allowedUIDs = allowedUIDs
+        self.blockBluetooth = blockBluetooth; self.blockContinuity = blockContinuity
+        self.lockInputVolume = lockInputVolume; self.battery = battery; self.inputs = inputs
     }
 }

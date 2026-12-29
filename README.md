@@ -1,10 +1,10 @@
 # Stereo Guard
 
-Keep Bluetooth headphones in stereo on a Mac.
+Keep Bluetooth headphones in stereo on a Mac, and choose how strict that protection should be.
 
 When a headset microphone becomes the Mac’s input, Bluetooth can drop into a lower-quality call mode. Stereo Guard switches the system microphone back to the MacBook, or to another microphone you choose. It works with Zone Vibe 100, AirPods, and other Bluetooth headsets.
 
-The previous version of this project was **Zone Vibe Mic Guard**. Version 0.3.0 remains available as that earlier, Zone Vibe-only release. Stereo Guard 0.4.0 is the current product.
+The previous version of this project was **Zone Vibe Mic Guard**. Version 0.3.0 remains available as that earlier, Zone Vibe-only release.
 
 ## Why this exists
 
@@ -15,7 +15,7 @@ Bluetooth headphones have two listening modes:
 
 macOS often selects a newly connected headset as both the speaker and the microphone. After that, music, videos, and games can sound thin until the headset microphone is unused again. Apple describes this in [If sound quality is reduced when using Bluetooth headphones with your Mac](https://support.apple.com/en-us/102217).
 
-Stereo Guard keeps your preferred microphone selected so the headset can stay in stereo for listening.
+Stereo Guard keeps a microphone you choose selected so the headset can stay in stereo for listening.
 
 ## What you need
 
@@ -25,33 +25,49 @@ Stereo Guard keeps your preferred microphone selected so the headset can stay in
 
 No Apple Developer account, Python, or administrator password is required for the free install routes.
 
+## What you can choose
+
+Stereo Guard is meant to be adjustable:
+
+- Pick the preferred microphone
+- Add fallback microphones, used only when the preferred one is unavailable
+- Always allow a specific headset or Continuity microphone
+- Use the headset microphone now; this pauses protection and selects that mic
+- Pause for 15 minutes, 30 minutes, 1 hour, or until you resume
+- Block or allow Bluetooth headset microphones
+- Block or allow the iPhone Continuity microphone
+- Lock the preferred microphone’s input volume, if that device exposes a volume control
+
+The menu bar is the everyday place for these choices. The same options are available from Terminal.
+
 ## What Stereo Guard does
 
-- Restores your preferred microphone when a Bluetooth headset microphone becomes the Mac’s input
-- Leaves speakers, volume, and EQ unchanged
+- Restores your preferred microphone when a blocked microphone becomes the Mac’s input
+- Leaves speakers, output volume, and EQ unchanged
 - Works with any Bluetooth or Bluetooth LE headset, not only Zone Vibe 100
-- Respects USB and other non-Bluetooth microphones
+- Respects USB and other microphones you have not chosen to block
 - Shows **Stereo**, **Call**, **Paused**, or **Mic** in the menu bar
+- Shows the headset battery level when macOS reports it
 - Lists apps that are currently using a microphone
 - Starts at login and keeps running if the menu is closed
 
 The helper command is still named `micguard`. That name is the background program Stereo Guard uses.
 
-## What it does not do
+## What it cannot do
 
-- It does not record audio
-- It does not use the network
-- It does not change Bluetooth connections
-- It cannot freeze the Mac’s microphone choice or disable a headset microphone; macOS has no public API for that
-- It cannot stop a call app that opens the headset microphone by name
+These limits are real, and Stereo Guard does not pretend otherwise:
 
-If sound is still thin, set that app’s microphone to **System Default** or **MacBook Pro Microphone**.
+- It cannot hide a headset microphone or mark a Bluetooth device Output Only. On this Mac, those Core Audio properties are read-only for a normal app.
+- It cannot stop a call app that opens the headset microphone by name.
+- It does not record audio, use the network, or change Bluetooth connections.
+
+If sound is still thin, set the call app’s microphone to **System Default** or **MacBook Pro Microphone**.
 
 ## Install
 
 ### Download the installer
 
-1. Download the latest installer from [Releases](https://github.com/Mariotutal/stereo-guard/releases). Until a 0.4.0 release is published, the current public package is the earlier Zone Vibe Mic Guard 0.3.0 preview.
+1. Download the latest installer from [Releases](https://github.com/Mariotutal/stereo-guard/releases). Until a newer package is published, the current public package may still be the earlier Zone Vibe Mic Guard 0.3.0 preview.
 2. Open the package and install it.
 3. Open **Stereo Guard** from the Applications folder in your home folder.
 4. In the menu bar, choose **Enable**.
@@ -66,7 +82,7 @@ brew install --build-from-source mariotutal/tap/zone-vibe-mic-guard
 micguard install
 ```
 
-The Homebrew formula name stays `zone-vibe-mic-guard` until a Stereo Guard release is published. After that, the formula will be updated to the new product.
+The Homebrew formula name stays `zone-vibe-mic-guard` until a Stereo Guard release is published.
 
 ### Build from source
 
@@ -88,9 +104,7 @@ Leave Stereo Guard running. The menu bar title is the current state:
 - **Paused**: protection is off for now
 - **Mic**: protection is on, and the current output is not a Bluetooth headset
 
-Open the menu to see the current microphone, output device, and any apps using a microphone.
-
-To use the headset microphone on purpose, choose **Pause 30 minutes** or **Pause until I resume**.
+Open the menu to see the current microphone, output device, headset battery when macOS reports it, apps using a microphone, and the choices above.
 
 Closing the menu does not stop protection. The login helper keeps running.
 
@@ -100,41 +114,44 @@ Enable Stereo Guard from the new menu, or run `micguard install` from the new he
 
 Your current Zone Vibe helper can stay installed until you choose to enable Stereo Guard.
 
-## Choose a different microphone
+## Terminal controls
 
 ```sh
 micguard devices
-micguard configure --preferred-input-uid 'PREFERRED_MIC_UID_FROM_DEVICES'
+micguard configure --preferred-input-uid 'PREFERRED_MIC_UID'
+micguard configure --fallback-input-uid 'FALLBACK_MIC_UID'
+micguard configure --allow-input-uid 'HEADSET_MIC_UID'
+micguard configure --block-continuity
+micguard configure --lock-input-volume current
+micguard use-headset
+micguard pause --minutes 30
+micguard resume
+micguard status
 ```
 
 Use the UID printed by `devices`. Device names can change; the UID is the stable identifier.
 
-## Pause, status, and removal
-
-From Terminal, after install:
+After a package install, the same commands live at:
 
 ```sh
 "$HOME/Library/Application Support/StereoGuard/micguard" status
-"$HOME/Library/Application Support/StereoGuard/micguard" pause --minutes 30
-"$HOME/Library/Application Support/StereoGuard/micguard" resume
-"$HOME/Library/Application Support/StereoGuard/micguard" uninstall
 ```
 
+## Remove
+
 From the menu bar, choose **Remove Helper**, then move Stereo Guard from the home Applications folder to Trash.
+
+From Terminal:
+
+```sh
+"$HOME/Library/Application Support/StereoGuard/micguard" uninstall
+```
 
 Uninstalling does not change the microphone or speakers that are currently selected.
 
 ## Privacy
 
-Stereo Guard reads audio device names and which apps have an active microphone stream. It stores the preferred microphone identifier only on this Mac. It does not record sound, request microphone permission, or send data anywhere.
-
-## Limits
-
-- A call app can still open the headset microphone directly
-- If the preferred microphone is unplugged or unavailable, Stereo Guard waits instead of guessing another one
-- The Stereo / Call indicator is a reading of the current Bluetooth output format; protection itself does not depend on that reading
-- The unsigned preview may need a one-time Open Anyway approval
-- Signed and notarized distribution is future work
+Stereo Guard reads audio device names, accessory battery levels reported by macOS, and which apps have an active microphone stream. It stores your microphone choices only on this Mac. It does not record sound, request microphone permission, or send data anywhere.
 
 ## License
 
