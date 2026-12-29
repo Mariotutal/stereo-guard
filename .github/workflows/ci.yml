@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Test policy and installer rollback
@@ -17,6 +17,6 @@ jobs:
             --blocked-input-uid test-headset --preferred-input-uid test-mic
           plutil -lint "$RUNNER_TEMP/micguard stage & paths/Library/LaunchAgents/local.zonevibe.micguard.plist"
       - name: Build universal installer preview
-        run: bash Installer/build-package.sh 0.3.0
+        run: bash Installer/build-package.sh
       - name: Validate installer package
-        run: bash Installer/check-package.sh dist/ZoneVibeMicGuard-0.3.0-universal-preview-unsigned.pkg
+        run: bash Installer/check-package.sh "dist/ZoneVibeMicGuard-$(cat VERSION)-universal-preview-unsigned.pkg"

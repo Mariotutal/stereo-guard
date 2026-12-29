@@ -26,4 +26,8 @@ The installed Command Line Tools had stale private SwiftPM manifest interfaces a
 - Completed actual installation through macOS Installer into the current user's home Applications folder without an administrator prompt.
 - Opened the installed setup window and tested Enable / Update, Pause 30 min, and Resume. Final routing: MacBook Pro Microphone input, Zone Vibe 100 output.
 - Intel execution was not tested: Rosetta is unavailable on this Mac. The SDK emitted missing-Intel-slice warnings for a Swift compatibility archive during cross-linking; therefore Intel/older-macOS runtime support remains unverified despite successful universal compilation.
-- No Developer ID identities were available. Signed/notarized distribution, physical Intel validation, and older-macOS validation remain release prerequisites.
+- No Developer ID identities were available. A future signed/notarized route needs those identities. Physical Intel and older-macOS validation remain outstanding before claiming broad hardware coverage; the free unsigned route is explicitly labeled as a preview.
+
+## Free distribution routes
+
+Source, an explicitly unsigned/unnotarized package, and a source-building Homebrew formula are supported distribution choices. Prior hosted CI runs never executed steps: GitHub reported that it could not acquire an arm64 runner because of capacity constraints. The workflow now requests `macos-15-intel`; this change alone is not evidence that CI passed.

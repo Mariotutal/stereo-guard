@@ -20,7 +20,7 @@ Outputs in `dist/`:
 - Its SHA-256 checksum.
 - `Zone Vibe Mic Guard.app` for local smoke testing.
 
-The preview uses ad-hoc code signatures, not Developer ID signatures. It is **not notarized** and should not be described as ready for frictionless public distribution. Downloaded copies may be blocked by Gatekeeper. Do not disable Gatekeeper or strip quarantine to distribute it; finish signing and notarization first.
+The preview uses ad-hoc code signatures, not Developer ID signatures. It is **not notarized** and should not be described as ready for frictionless public distribution. Downloaded copies may be blocked by Gatekeeper. Users who trust the software can choose Apple's per-app Open Anyway exception where available. Do not disable Gatekeeper or strip quarantine. See [the free installation routes](../docs/INSTALL.md); signing/notarization remains an optional future distribution path.
 
 ## Sign and notarize a distribution build
 
@@ -35,7 +35,7 @@ bash Installer/build-package.sh 0.3.0
 
 Both identities are required when signing is requested. The script signs embedded executable code and the app with the application identity and hardened runtime, signs the package with the installer identity, then submits/staples/verifies notarization when a profile is supplied. Without that profile, `signed` does not imply `notarized`.
 
-Certificates/private keys and notarization credentials must remain outside the repository. The current development machine has no valid signing identity, so only a local preview can be built here until those are provided.
+Certificates/private keys and notarization credentials must remain outside the repository. The current development machine has no valid signing identity, so a Developer ID-signed build cannot be produced here until those are provided. The clearly labeled unsigned preview can still be distributed through GitHub with manual per-app approval instructions.
 
 ## Verification
 

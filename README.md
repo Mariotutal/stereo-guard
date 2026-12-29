@@ -16,16 +16,30 @@ Using a Bluetooth headset's microphone can reduce music playback quality. Mic Gu
 ## Requirements
 
 - macOS 13 or newer. Hardware-tested on macOS 27.2.1 with a Zone Vibe 100 and MacBook microphone; earlier macOS compatibility is declared but not hardware-verified.
-- Swift 6 / compatible Xcode Command Line Tools to build. Install with `xcode-select --install` if needed.
+- For source/Homebrew builds: Swift 6 / compatible Xcode Command Line Tools. Install with `xcode-select --install` if needed. Prebuilt installer users do not need developer tools.
 - Run as your normal user, **without sudo**.
 
 No third-party packages or audio drivers are required. The installed executable does not need a compiler to run.
 
-## Graphical installer preview
+## Choose a free installation option
+
+No Apple Developer account is required to use these routes. [Complete installation, update, and removal instructions](docs/INSTALL.md).
+
+| Option | What users need | Start here |
+| --- | --- | --- |
+| Source build | Free Apple developer tools | Commands below, or the versioned source archive |
+| Unsigned graphical installer | Manual per-app macOS approval may be needed | [Download v0.3.0 preview](https://github.com/Mariotutal/zone-vibe-mic-guard/releases/download/v0.3.0/ZoneVibeMicGuard-0.3.0-universal-preview-unsigned.pkg) |
+| Homebrew source build | Homebrew and compatible Apple developer tools | `brew install --build-from-source mariotutal/tap/zone-vibe-mic-guard` |
+
+All three routes configure the same per-user helper. They do not turn the project into Apple-notarized software. [Release files and checksums](https://github.com/Mariotutal/zone-vibe-mic-guard/releases/tag/v0.3.0).
+
+## Unsigned graphical installer
 
 A native `.pkg` installer and setup window are now available. The installer adds **Zone Vibe Mic Guard** to your own Applications folder. Open the app with your headset connected and click **Enable / Update**. Pause, resume, and removal also work from this window; recipients need no Terminal or developer tools.
 
-The current package is a **local, unsigned and unnotarized preview**, not a signed public release. See [installer build, signing, and verification instructions](Installer/README.md). Developer ID signing and notarization are still required for the intended public distribution workflow.
+The package is an **unsigned and unnotarized preview**. Download it from the release link above. macOS may block the installer or app; users who trust it can choose Apple's per-app **Privacy & Security → Open Anyway** exception. Managed Macs may restrict this. See [Apple's instructions](https://support.apple.com/en-gb/102445). Do not disable Gatekeeper or strip quarantine attributes.
+
+The setup app installs in your home Applications folder. Connect the headset, open the app, and click **Enable / Update**. [Builder/signing instructions](Installer/README.md) remain available for maintainers; Developer ID signing is optional for a future notarized distribution route, not required for the free routes here.
 
 Developers can build it with:
 
@@ -37,7 +51,7 @@ bash Installer/check-package.sh dist/ZoneVibeMicGuard-0.3.0-universal-preview-un
 ## Build and install from source
 
 ```sh
-git clone https://github.com/Mariotutal/zone-vibe-mic-guard.git
+git clone --branch v0.3.0 --depth 1 https://github.com/Mariotutal/zone-vibe-mic-guard.git
 cd zone-vibe-mic-guard
 sh build.sh
 .build/native/micguard install
@@ -53,6 +67,17 @@ The helper starts at login through `~/Library/LaunchAgents/local.zonevibe.micgua
 ```text
 ~/Library/Application Support/ZoneVibeMicGuard/
 ```
+
+## Install with Homebrew
+
+```sh
+brew tap mariotutal/tap
+brew install --build-from-source mariotutal/tap/zone-vibe-mic-guard
+micguard install
+micguard status
+```
+
+The [custom tap](https://github.com/Mariotutal/homebrew-tap) compiles the checksum-pinned source locally. It does not download the unsigned package or activate services during `brew install`. Connect the headset before `micguard install`. After `brew upgrade`, run `micguard install` again to refresh the independent login helper. Remove that helper with `micguard uninstall` before `brew uninstall` if no longer wanted.
 
 After installation, this command works from any directory:
 

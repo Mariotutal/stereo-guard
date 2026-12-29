@@ -2,7 +2,7 @@
 set -euo pipefail
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_dir"
-version=${1:-0.3.0}
+version=${1:-$(cat VERSION)}
 if [[ $# -gt 1 || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   printf 'Usage: bash Installer/build-package.sh [major.minor.patch]\n' >&2
   exit 1
