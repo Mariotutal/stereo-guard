@@ -86,3 +86,7 @@ This compiles the source and generates a test installation without activating a 
 
 - [Apple: reduced sound quality when using Bluetooth headphones](https://support.apple.com/en-ie/102217)
 - [Core Audio default input device](https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertydefaultinputdevice)
+
+## License
+
+[MIT](LICENSE) — Copyright (c) 2026 Mariotutal.
