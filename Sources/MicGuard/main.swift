@@ -92,13 +92,19 @@ struct Arguments {
         } else {
             configuration = try Configuration.discover(in: devices)
         }
-        if let preferred = values["--preferred-input-uid"] { configuration.preferredInputUID = preferred }
+        if flags.contains("--block-bluetooth") && flags.contains("--allow-bluetooth") {
+            throw GuardError("Choose either --block-bluetooth or --allow-bluetooth.")
+        }
+        if flags.contains("--block-continuity") && flags.contains("--allow-continuity") {
+            throw GuardError("Choose either --block-continuity or --allow-continuity.")
+        }
+        if let preferred = values["--preferred-input-uid"] { configuration.choosePreferred(preferred) }
         if let blocked = values["--blocked-input-uid"] { configuration.blockedInputUID = blocked }
         if let fallbacks = lists["--fallback-input-uid"] {
-            configuration.fallbackInputUIDs = fallbacks.filter { !$0.isEmpty }
+            configuration.fallbackInputUIDs = fallbacks.filter { !$0.isEmpty && $0 != configuration.preferredInputUID }
         }
         if let allowed = lists["--allow-input-uid"] {
-            configuration.allowedInputUIDs = allowed.filter { !$0.isEmpty }
+            configuration.allowedInputUIDs = allowed.filter { !$0.isEmpty && $0 != configuration.preferredInputUID }
         }
         if flags.contains("--block-bluetooth") { configuration.blockBluetoothInputs = true }
         if flags.contains("--allow-bluetooth") { configuration.blockBluetoothInputs = false }
@@ -168,15 +174,35 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
     )
 }
 
-/// Stop the older Zone Vibe login item before Stereo Guard starts. The old
-/// files stay until the new helper is installed, so a failed upgrade can
-/// still be recovered by the previous product.
-func migrateLegacyInstall(paths: InstallationPaths) {
+/// Stop the older Zone Vibe login item only after Stereo Guard is ready.
+/// If the new install fails, the previous helper stays in place.
+func retireLegacyInstall(paths: InstallationPaths) throws {
+    try launchctlBootout(InstallationPaths.legacyLabel)
     let fm = FileManager.default
     if fm.fileExists(atPath: paths.legacyAgent.path) {
-        _ = try? execute("/bin/launchctl", ["bootout", "gui/\(getuid())/\(InstallationPaths.legacyLabel)"])
-        try? fm.removeItem(at: paths.legacyAgent)
+        try fm.removeItem(at: paths.legacyAgent)
     }
+}
+
+func startMenuAgentIfNeeded(paths: InstallationPaths) {
+    guard FileManager.default.fileExists(atPath: paths.menuAgent.path) else { return }
+    do {
+        try launchctlBootout(InstallationPaths.menuLabel)
+        try launchctlBootstrap(paths.menuAgent)
+    } catch {
+        FileHandle.standardError.write(Data("micguard: menu login item was written but could not be started: \(error)\n".utf8))
+    }
+}
+
+func headsetMicrophone(in devices: [InputDevice], output: InputDevice?, configuration: Configuration) -> InputDevice? {
+    let candidates = devices.filter { $0.hasInput && $0.isAlive && ($0.isBluetooth || configuration.blocks($0) || $0.isContinuity) }
+    if let output {
+        if let match = candidates.first(where: { $0.name == output.name }) { return match }
+        if let match = candidates.first(where: {
+            $0.name.localizedCaseInsensitiveContains(output.name) || output.name.localizedCaseInsensitiveContains($0.name)
+        }) { return match }
+    }
+    return candidates.first
 }
 
 func main() throws {
@@ -188,7 +214,6 @@ func main() throws {
     let service = LaunchService(paths: paths)
     switch arguments.command {
     case "install":
-        if stage == nil { migrateLegacyInstall(paths: paths) }
         let devices = (try? Audio.snapshot().devices) ?? []
         var configuration = try arguments.configuration(at: paths, devices: devices)
         if stage == nil,
@@ -200,6 +225,10 @@ func main() throws {
         let binary = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL.resolvingSymlinksInPath()
         try Installer(paths: paths).install(binary: binary, configuration: configuration,
                                            service: stage == nil ? service : nil, stageOnly: stage != nil)
+        if stage == nil {
+            try retireLegacyInstall(paths: paths)
+            startMenuAgentIfNeeded(paths: paths)
+        }
         print(stage == nil ? "Installed and running; starts at login." : "Staged only. No login service or system audio settings changed.")
         print("Installed command: \(paths.executable.path)")
     case "configure":
@@ -270,12 +299,17 @@ func main() throws {
         print("Restoration enabled. The helper checks within five seconds.")
     case "use-headset":
         let config = try Storage.configuration(at: paths)
-        let devices = try Audio.snapshot().devices
-        guard let headset = devices.first(where: { $0.hasInput && $0.isAlive && ($0.isBluetooth || config.blocks($0)) }) else {
+        let audio = try Audio.snapshot()
+        guard let headset = headsetMicrophone(in: audio.devices, output: audio.output, configuration: config) else {
             throw GuardError("No headset microphone is available.")
         }
+        let previousPause = try Storage.pause(at: paths)
         try Storage.write(PauseState(paused: true), to: paths.pause)
-        try Audio.setInput(headset.id)
+        do { try Audio.setInput(headset.id) }
+        catch {
+            try? Storage.write(previousPause, to: paths.pause)
+            throw error
+        }
         announceSettingsChange()
         print("Paused protection and selected \(headset.name). Resume when you want stereo playback again.")
     case "once":
@@ -284,9 +318,10 @@ func main() throws {
         let audio = try Audio.snapshot()
         switch Policy.decide(configuration: config, pause: pause, now: Date(), current: audio.input, devices: audio.devices) {
         case .restore(let id):
+            let expectedUID = audio.devices.first(where: { $0.id == id })?.uid
             try Audio.setInput(id)
             Thread.sleep(forTimeInterval: 0.4)
-            guard try Audio.snapshot().input?.id == id else {
+            guard let expectedUID, try Audio.snapshot().input?.uid == expectedUID else {
                 throw GuardError("Core Audio did not confirm the requested microphone change.")
             }
             print("Preferred microphone restored and verified.")
@@ -302,6 +337,7 @@ func main() throws {
         try Audio.setInput(headset.id)
         print("Selected \(headset.name) for testing. Active restoration should switch it back.")
     case "uninstall":
+        try? launchctlBootout(InstallationPaths.menuLabel)
         try Installer(paths: paths).uninstall(service: service)
         print("Uninstalled. Current audio routing was not changed.")
     case "run":

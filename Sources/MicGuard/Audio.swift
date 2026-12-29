@@ -90,24 +90,31 @@ enum Audio {
         }
         return []
     }
+    static func device(id: AudioObjectID) -> InputDevice? {
+        let inputChannels = channels(id, input: true)
+        let outputChannels = channels(id, input: false)
+        guard let uid = try? string(id, kAudioDevicePropertyDeviceUID),
+              let name = try? string(id, kAudioObjectPropertyName),
+              let alive = try? scalar(id, kAudioDevicePropertyDeviceIsAlive) else { return nil }
+        return InputDevice(id: id, uid: uid, name: name,
+                           hasInput: inputChannels > 0,
+                           isAlive: alive != 0,
+                           hasOutput: outputChannels > 0,
+                           transport: (try? scalar(id, kAudioDevicePropertyTransportType)) ?? Transport.unknown,
+                           sampleRate: sampleRate(id),
+                           inputChannels: inputChannels,
+                           outputChannels: outputChannels,
+                           inputVolume: inputVolume(id))
+    }
     static func snapshot() throws -> AudioSnapshot {
-        let devices = try deviceIDs().map { id -> InputDevice in
-            let inputChannels = channels(id, input: true)
-            let outputChannels = channels(id, input: false)
-            return try InputDevice(id: id, uid: string(id, kAudioDevicePropertyDeviceUID),
-                                   name: string(id, kAudioObjectPropertyName),
-                                   hasInput: inputChannels > 0,
-                                   isAlive: scalar(id, kAudioDevicePropertyDeviceIsAlive) != 0,
-                                   hasOutput: outputChannels > 0,
-                                   transport: (try? scalar(id, kAudioDevicePropertyTransportType)) ?? Transport.unknown,
-                                   sampleRate: sampleRate(id),
-                                   inputChannels: inputChannels,
-                                   outputChannels: outputChannels,
-                                   inputVolume: inputVolume(id))
+        // One disappearing Bluetooth device must not abort the whole check.
+        let devices = try deviceIDs().compactMap(device(id:))
+        let inputID = try scalar(system, kAudioHardwarePropertyDefaultInputDevice)
+        let outputID = try scalar(system, kAudioHardwarePropertyDefaultOutputDevice)
+        if inputID != 0 && !devices.contains(where: { $0.id == inputID }) {
+            throw GuardError("Current microphone could not be read.")
         }
-        return try AudioSnapshot(devices: devices,
-                                 inputID: scalar(system, kAudioHardwarePropertyDefaultInputDevice),
-                                 outputID: scalar(system, kAudioHardwarePropertyDefaultOutputDevice))
+        return AudioSnapshot(devices: devices, inputID: inputID, outputID: outputID)
     }
     static func setInput(_ id: UInt32) throws {
         var property = address(kAudioHardwarePropertyDefaultInputDevice)

@@ -98,6 +98,19 @@ import Foundation
         #expect(!decoded.blockContinuityInputs)
         try decoded.validate()
     }
+    @Test func testChoosingPreferredMicrophoneClearsFallbackAndAllowEntries() throws {
+        var configuration = try Configuration(preferredInputUID: builtIn.uid,
+                                              fallbackInputUIDs: [external.uid],
+                                              allowedInputUIDs: [headset.uid])
+        configuration.choosePreferred(external.uid)
+        #expect(configuration.preferredInputUID == external.uid)
+        #expect(configuration.fallbackInputUIDs.isEmpty)
+        #expect(configuration.allowedInputUIDs == [headset.uid])
+        try configuration.validate()
+        configuration.choosePreferred(headset.uid)
+        #expect(configuration.allowedInputUIDs.isEmpty)
+        try configuration.validate()
+    }
     @Test func testVolumeLockRequiresALevelBetweenZeroAndOne() throws {
         #expect(throws: (any Error).self) {
             _ = try Configuration(preferredInputUID: "mic", lockInputVolume: true)

@@ -8,6 +8,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let pathsHome = FileManager.default.homeDirectoryForCurrentUser
     private var timer: Timer?
     private var report: [String: Any] = [:]
+    private var refreshing = false
+    private var statusProblem = ""
 
     private var helper: URL {
         pathsHome.appendingPathComponent("Library/Application Support/StereoGuard/micguard")
@@ -54,6 +56,15 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if quality == "Call mode" {
             menu.addItem(withTitle: "An app may be using the headset mic", action: nil, keyEquivalent: "")
+        }
+        let helperState = report["helper"] as? String ?? ""
+        let health = report["health"] as? String ?? ""
+        if !statusProblem.isEmpty {
+            menu.addItem(withTitle: statusProblem, action: nil, keyEquivalent: "")
+        } else if helperState != "loaded" {
+            menu.addItem(withTitle: "Helper is not running", action: nil, keyEquivalent: "")
+        } else if health.contains("error") || health.contains("stale") || health.contains("waiting") {
+            menu.addItem(withTitle: health, action: nil, keyEquivalent: "")
         }
         menu.addItem(.separator())
         menu.addItem(microphoneMenu())
@@ -153,35 +164,85 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard FileManager.default.fileExists(atPath: helper.path) else {
             item.button?.title = "Mic"
             report = [:]
+            statusProblem = ""
             return
         }
-        if let data = try? call(helper, ["status", "--json"]),
-           let object = try? JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any] {
-            report = object
+        guard !refreshing else { return }
+        refreshing = true
+        let helper = self.helper
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let result: Result<[String: Any], Error>
+            do {
+                let data = try self?.call(helper, ["status", "--json"]) ?? ""
+                guard let object = try JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any] else {
+                    throw NSError(domain: "StereoGuard", code: 1,
+                                  userInfo: [NSLocalizedDescriptionKey: "Helper status was not valid JSON."])
+                }
+                result = .success(object)
+            } catch {
+                result = .failure(error)
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.refreshing = false
+                switch result {
+                case .success(let object):
+                    self.report = object
+                    self.statusProblem = ""
+                case .failure:
+                    self.statusProblem = "Helper status is unavailable"
+                }
+                let policy = self.report["policy"] as? String
+                let quality = self.report["quality"] as? String
+                if !self.statusProblem.isEmpty { self.item.button?.title = "Mic" }
+                else if policy == "paused" { self.item.button?.title = "Paused" }
+                else if quality == "callMode" { self.item.button?.title = "Call" }
+                else if quality == "stereo" { self.item.button?.title = "Stereo" }
+                else { self.item.button?.title = "Mic" }
+            }
         }
-        let policy = report["policy"] as? String
-        let quality = report["quality"] as? String
-        if policy == "paused" { item.button?.title = "Paused" }
-        else if quality == "callMode" { item.button?.title = "Call" }
-        else if quality == "stereo" { item.button?.title = "Stereo" }
-        else { item.button?.title = "Mic" }
     }
 
     @discardableResult
-    private func call(_ executable: URL, _ arguments: [String]) throws -> String {
+    private func call(_ executable: URL, _ arguments: [String], timeout: TimeInterval = 6) throws -> String {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
+        let outputPipe = Pipe()
+        let errorPipe = Pipe()
+        process.standardOutput = outputPipe
+        process.standardError = errorPipe
         try process.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        let output = String(decoding: data, as: UTF8.self)
+        let outputBox = MenuOutputBox()
+        let errorBox = MenuOutputBox()
+        let group = DispatchGroup()
+        group.enter()
+        DispatchQueue.global(qos: .utility).async {
+            outputBox.data = outputPipe.fileHandleForReading.readDataToEndOfFile()
+            group.leave()
+        }
+        group.enter()
+        DispatchQueue.global(qos: .utility).async {
+            errorBox.data = errorPipe.fileHandleForReading.readDataToEndOfFile()
+            group.leave()
+        }
+        let deadline = Date().addingTimeInterval(timeout)
+        while process.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        if process.isRunning {
+            process.terminate()
+            process.waitUntilExit()
+            group.wait()
+            throw NSError(domain: "StereoGuard", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "The helper did not finish in time."])
+        }
+        group.wait()
+        let output = String(decoding: outputBox.data, as: UTF8.self)
+        let errorOutput = String(decoding: errorBox.data, as: UTF8.self)
         guard process.terminationStatus == 0 else {
             throw NSError(domain: "StereoGuard", code: Int(process.terminationStatus),
-                          userInfo: [NSLocalizedDescriptionKey: output])
+                          userInfo: [NSLocalizedDescriptionKey: errorOutput.isEmpty ? output : errorOutput])
         }
         return output
     }
@@ -265,6 +326,10 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.informativeText = error.localizedDescription
         alert.runModal()
     }
+}
+
+private final class MenuOutputBox {
+    var data = Data()
 }
 
 if CommandLine.arguments.contains("--smoke-test") {

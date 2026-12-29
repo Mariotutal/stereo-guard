@@ -111,6 +111,9 @@ public struct Configuration: Codable, Equatable {
         if fallbackInputUIDs.contains(preferredInputUID) {
             throw GuardError("Invalid configuration: a fallback microphone cannot also be the preferred microphone.")
         }
+        if allowedInputUIDs.contains(preferredInputUID) {
+            throw GuardError("Invalid configuration: the preferred microphone does not also need an allow-list entry.")
+        }
         if Set(fallbackInputUIDs).count != fallbackInputUIDs.count {
             throw GuardError("Invalid configuration: fallback microphones must be unique.")
         }
@@ -119,6 +122,13 @@ public struct Configuration: Codable, Equatable {
                 throw GuardError("Invalid configuration: locked input volume must be between 0 and 1.")
             }
         }
+    }
+
+    /// Choosing a new preferred microphone also removes it from the fallback list.
+    public mutating func choosePreferred(_ uid: String) {
+        preferredInputUID = uid
+        fallbackInputUIDs.removeAll { $0 == uid }
+        allowedInputUIDs.removeAll { $0 == uid }
     }
 
     /// Preferred, fallback, and explicitly allowed microphones are never restored away.

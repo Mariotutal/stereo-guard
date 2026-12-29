@@ -56,6 +56,7 @@ public struct Installer {
         }
         let newAgent = try agentData()
         let oldAgent = fm.fileExists(atPath: paths.agent.path) ? try Data(contentsOf: paths.agent) : nil
+        let oldMenuAgent = fm.fileExists(atPath: paths.menuAgent.path) ? try Data(contentsOf: paths.menuAgent) : nil
         let hadDirectory = fm.fileExists(atPath: paths.directory.path)
         let wasLoaded = !stageOnly && (service?.isLoaded() ?? false)
         if wasLoaded { try service?.stop() }
@@ -78,6 +79,8 @@ public struct Installer {
                 if backedUp { try fm.moveItem(at: backup, to: paths.directory) }
                 if let oldAgent { try oldAgent.write(to: paths.agent, options: .atomic) }
                 else if fm.fileExists(atPath: paths.agent.path) { try fm.removeItem(at: paths.agent) }
+                if let oldMenuAgent { try oldMenuAgent.write(to: paths.menuAgent, options: .atomic) }
+                else if fm.fileExists(atPath: paths.menuAgent.path) { try fm.removeItem(at: paths.menuAgent) }
                 if wasLoaded { try service?.start(agent: paths.agent) }
             } catch {
                 throw GuardError("Install failed: \(failure). Rollback also failed: \(error). Backup, if present: \(backup.path)")

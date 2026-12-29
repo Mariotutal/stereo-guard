@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import CoreAudio
+import Darwin
 import OSLog
 import MicGuardCore
 
@@ -21,10 +22,12 @@ final class GuardRuntime {
     private var nextAttempt = Date.distantPast
     private var failures = 0
     private var verificationUID: String?
+    private var runLockFD: Int32 = -1
 
     init(paths: InstallationPaths) { self.paths = paths }
 
     func start() {
+        waitForExclusiveRunLock()
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: nil
         ) { [weak self] _ in
@@ -115,7 +118,9 @@ final class GuardRuntime {
             case .paused: break
             case .unchanged:
                 failures = 0; nextAttempt = .distantPast
-                try lockVolumeIfNeeded(configuration: configuration, input: audio.input)
+                // Volume lock is optional. A volume error must not delay microphone restoration.
+                do { try lockVolumeIfNeeded(configuration: configuration, input: audio.input) }
+                catch { logger.error("Could not lock input volume: \(String(describing: error), privacy: .public)") }
                 let quality = PlaybackQuality.assess(output: audio.output)
                 report("active", "Monitoring; playback is \(quality.label.lowercased()).")
             case .preferredUnavailable:
@@ -136,6 +141,16 @@ final class GuardRuntime {
             nextAttempt = Date().addingTimeInterval(min(pow(2, Double(failures - 1)), 30))
             report("error", "\(error)")
         }
+    }
+
+    /// launchd owns the helper, but a manual `micguard run` must not create a
+    /// second enforcer. Waiting keeps KeepAlive from restarting a rejected copy.
+    private func waitForExclusiveRunLock() {
+        let path = paths.directory.appendingPathComponent("micguard.lock").path
+        let fd = open(path, O_CREAT | O_RDWR, 0o600)
+        guard fd >= 0 else { return }
+        flock(fd, LOCK_EX)
+        runLockFD = fd
     }
 
     /// Volume lock is optional and only applies to the microphone currently in use.

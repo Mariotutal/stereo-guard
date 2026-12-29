@@ -31,7 +31,10 @@ Enforcement never depends on the menu, the quality heuristic, or the client list
 - Event-driven Core Audio listeners, with a five-second fallback.
 - Re-register listeners after wake and after a Core Audio service restart.
 - Verify every microphone change and retry with capped backoff.
-- launchd KeepAlive restarts the helper if it exits.
+- Skip a single unreadable audio device instead of aborting the whole check.
+- launchd KeepAlive restarts the helper if it exits. A run lock keeps a second helper from enforcing at the same time.
+- Optional input-volume lock cannot delay microphone restoration.
+- Menu status calls time out and do not freeze the menu bar.
 - Leave output, output volume, EQ, and Bluetooth connections unchanged.
 - Input-volume lock is optional and applies only when the chosen microphone exposes a settable input volume.
 - Do not record audio, request microphone permission, or use private APIs.
@@ -58,7 +61,9 @@ On macOS 14.2 and later, Core Audio process objects report which processes have 
 
 ## Migration
 
-Installing Stereo Guard stops the older Zone Vibe Mic Guard login helper if it is present, copies a valid preferred-microphone choice forward, and writes the new Bluetooth-wide rule. The old files stay until the new helper reports readiness.
+Installing Stereo Guard copies a valid preferred-microphone choice forward and writes the new Bluetooth-wide rule. The older Zone Vibe Mic Guard login helper stays running until the new helper reports readiness. If the new install fails, the previous helper remains in place.
+
+The menu login item is loaded after a successful install so the menu bar returns after login. Enforcement still does not depend on that menu process.
 
 ## Limits
 
