@@ -1,91 +1,125 @@
 # Zone Vibe Mic Guard
 
-Keep your Mac's built-in microphone selected when a Logitech Zone Vibe 100 reconnects over Bluetooth.
+A small native macOS helper that restores your preferred microphone when a Bluetooth headset takes over the system input.
 
-Using a Bluetooth headset's microphone can reduce music playback quality. This small local helper restores the MacBook microphone whenever the **system default input** becomes **Zone Vibe 100**.
+Using a Bluetooth headset's microphone can reduce music playback quality. Mic Guard corrects unwanted **system-default input** changes. It leaves output, volume, and EQ alone; it does not record audio or access the network.
 
-## Behavior
+## Improvements
 
-- Watches Core Audio device and default-input changes, with a five-second fallback.
-- Starts automatically at login through a per-user LaunchAgent.
-- Restores only a Zone Vibe input selection; other microphones are respected.
-- Leaves output device, volume, and Spotify EQ alone.
-- Does not capture audio, access the network, or require administrator privileges.
-
-The source matches the headset's device name and uses the built-in microphone's standard Core Audio UID. It contains no personal headset identifiers or home paths. If you renamed the headset, change the `Zone Vibe 100` name checks in `Sources/MicGuard.swift` before installing.
+- Swift runtime, configuration, installer, status, and uninstaller. **No Python dependency.**
+- Local configuration pins stable device IDs; renaming a headset does not break the rule.
+- Indefinite or timed pauses survive helper restarts and login.
+- Core Audio notifications, wake handling, listener recovery after audio-service resets, and a five-second fallback.
+- Verified microphone changes, retry backoff, local health status, and macOS unified logging.
+- Staged upgrades with startup verification and rollback if activation fails.
 
 ## Requirements
 
-- macOS with a MacBook built-in microphone (`BuiltInMicrophoneDevice`).
-- Xcode Command Line Tools (`xcode-select --install` if needed).
-- Python 3, used only by the setup script; the running helper is a compiled Swift executable.
+- macOS 13 or newer. Hardware-tested on macOS 27.2.1 with a Zone Vibe 100 and MacBook microphone; earlier macOS compatibility is declared but not hardware-verified.
+- Swift 6 / compatible Xcode Command Line Tools to build. Install with `xcode-select --install` if needed.
+- Run as your normal user, **without sudo**.
 
-Tested locally on macOS 27.2.1 with a Zone Vibe 100. Earlier macOS versions have not been verified.
+No third-party packages or audio drivers are required. The installed executable does not need a compiler to run.
 
-## Install
-
-Clone this repository, open its folder in Terminal, and run:
+## Build and install
 
 ```sh
-python3 manage.py install
-python3 manage.py status
+git clone https://github.com/Mariotutal/zone-vibe-mic-guard.git
+cd zone-vibe-mic-guard
+sh build.sh
+.build/native/micguard install
+.build/native/micguard status
 ```
 
-Run as your normal user, without `sudo`. Installing again replaces the helper and restarts its login service.
+For first install, connect one Zone Vibe 100. The installer discovers its input UID and the built-in microphone, then saves both locally. To use other devices or resolve ambiguous names, configure explicitly below.
 
-The executable, source, documentation, and logs are installed in:
+Reinstalling upgrades the helper and preserves valid configuration and pause state. The original Python-installed version can be upgraded by the same command; connect the headset for discovery during that first upgrade. Python is no longer needed.
+
+The helper starts at login through `~/Library/LaunchAgents/local.zonevibe.micguard.plist`. macOS must allow this background item to run. Its executable, configuration, pause state, and health report live in:
 
 ```text
 ~/Library/Application Support/ZoneVibeMicGuard/
 ```
 
-The login service is registered at:
-
-```text
-~/Library/LaunchAgents/local.zonevibe.micguard.plist
-```
-
-macOS must allow this background item to run for automatic restoration to work.
-
-## Check and troubleshoot
+After installation, this command works from any directory:
 
 ```sh
-python3 manage.py status
-tail -n 20 "$HOME/Library/Application Support/ZoneVibeMicGuard/helper.log"
+"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" status
 ```
 
-Disconnect and reconnect the headset. The input should return to **MacBook Pro Microphone**, and output should remain **Zone Vibe 100**. Restoration normally follows the device notification; the fallback may take about five seconds.
+## Configure devices
 
-Apps explicitly configured to use the headset mic can bypass the system default. Choose **System Default** or **MacBook Pro Microphone** in those apps. The helper is not a global microphone lock and does not alter app-specific choices.
+```sh
+.build/native/micguard devices
+.build/native/micguard configure \
+  --blocked-input-uid 'HEADSET_INPUT_UID_FROM_DEVICES' \
+  --preferred-input-uid 'PREFERRED_MIC_UID_FROM_DEVICES'
+```
+
+Both options can also be passed to `install`. UIDs are saved locally, never in source. They can identify your hardware: redact them before sharing diagnostic output or configuration files. Settings files have user-only permissions.
+
+Only the configured headset's system-input selection is replaced. Other microphone selections are respected. If the preferred microphone is unavailable, the helper waits rather than choosing an arbitrary fallback.
+
+## Pause and resume
+
+```sh
+.build/native/micguard pause --minutes 30
+.build/native/micguard pause
+.build/native/micguard resume
+```
+
+These respectively pause for 30 minutes, pause indefinitely, and resume. Select your headset mic after pausing to use it intentionally. Resuming restores the preferred mic if the headset input is selected. Settings normally apply immediately and otherwise within five seconds.
+
+## Status and troubleshooting
+
+```sh
+.build/native/micguard status
+log show --last 10m --predicate 'subsystem == "local.zonevibe.micguard"'
+```
+
+Status includes service registration, pause state, configured devices, actual routing, and the helper's last health report. Stale health is marked. Runtime diagnostics use unified logging instead of growing text logs. Restore failures back off to at most one attempt every 30 seconds.
+
+A brief downgrade may occur before restoration. This controls **the system default**, not app-specific choices. Set calling/recording apps to **System Default** or your preferred mic. An app explicitly opening the headset microphone can still reduce playback quality. Pause Mic Guard before intentionally choosing the headset mic, and avoid other microphone-priority tools with conflicting rules.
 
 ## Uninstall
 
-From the cloned repository:
-
 ```sh
-python3 manage.py uninstall
+.build/native/micguard uninstall
 ```
 
-If you no longer have the clone:
+Without the clone:
 
 ```sh
-launchctl bootout "gui/$(id -u)/local.zonevibe.micguard"
-rm "$HOME/Library/LaunchAgents/local.zonevibe.micguard.plist"
-rm -r "$HOME/Library/Application Support/ZoneVibeMicGuard"
+"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" uninstall
 ```
 
-## Build and stage without changing system settings
+This stops the service and removes its files/settings without changing current audio routing. Old-version files/logs are removed only after a successful upgrade.
+
+## Develop and test
 
 ```sh
-python3 manage.py install --stage-root /tmp/micguard-test-home
+swift test --disable-xctest
+sh build.sh
+.build/native/micguard install --stage-root '/tmp/micguard-test-home' \
+  --blocked-input-uid test-headset --preferred-input-uid test-microphone
 ```
 
-This compiles the source and generates a test installation without activating a login service. The binary also supports `--status` for inspection and `--once` to restore a currently selected Zone Vibe input. `--test-zone-input` deliberately selects the headset mic to test a running helper; it changes the system input.
+Tests use Swift Testing, fake devices, and fake login services. Staging activates no service and changes no audio routing. See [design decisions and validation limits](DESIGN.md).
+
+For a **deliberate live microphone change**, after installation:
+
+```sh
+.build/native/micguard test-input
+```
+
+This selects the configured headset mic to test automatic restoration. `once` performs one restoration check, respecting pauses. Original `--status`, `--once`, and `--test-zone-input` flags remain aliases.
 
 ## References
 
-- [Apple: reduced sound quality when using Bluetooth headphones](https://support.apple.com/en-ie/102217)
+- [Apple: Bluetooth sound quality reduction](https://support.apple.com/en-ie/102217)
 - [Core Audio default input device](https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertydefaultinputdevice)
+- [Core Audio service reset](https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertyservicerestarted)
+- [macOS workspace wake notification](https://developer.apple.com/documentation/appkit/nsworkspace/didwakenotification)
 
 ## License
 

@@ -1,0 +1,18 @@
+name: macOS checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Test policy and installer rollback
+        run: swift test --disable-xctest
+      - name: Build native helper
+        run: sh build.sh
+      - name: Stage without changing system settings
+        run: |
+          .build/native/micguard install --stage-root "$RUNNER_TEMP/micguard stage & paths" \
+            --blocked-input-uid test-headset --preferred-input-uid test-mic
+          plutil -lint "$RUNNER_TEMP/micguard stage & paths/Library/LaunchAgents/local.zonevibe.micguard.plist"

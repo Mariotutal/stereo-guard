@@ -1,0 +1,134 @@
+import Foundation
+import AppKit
+import CoreAudio
+import OSLog
+import MicGuardCore
+
+let settingsNotification = Notification.Name("local.zonevibe.micguard.settingsChanged")
+
+final class GuardRuntime {
+    private let paths: InstallationPaths
+    private let queue = DispatchQueue(label: "local.zonevibe.micguard.audio")
+    private let logger = Logger(subsystem: InstallationPaths.label, category: "runtime")
+    private var listeners: [(AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
+    private var observers: [NSObjectProtocol] = []
+    private var timer: DispatchSourceTimer?
+    private var pending: DispatchWorkItem?
+    private var lastMessage = ""
+    private var lastHealthWrite = Date.distantPast
+    private var nextAttempt = Date.distantPast
+    private var failures = 0
+    private var verificationUID: String?
+
+    init(paths: InstallationPaths) { self.paths = paths }
+
+    func start() {
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            self?.queue.async { self?.resetListeners(); self?.scheduleCheck() }
+        })
+        observers.append(DistributedNotificationCenter.default().addObserver(
+            forName: settingsNotification, object: String(getuid()), queue: nil
+        ) { [weak self] _ in
+            self?.queue.async { self?.nextAttempt = .distantPast; self?.scheduleCheck() }
+        })
+        queue.async { [self] in
+            resetListeners()
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now(), repeating: 5, leeway: .milliseconds(500))
+            timer.setEventHandler { [weak self] in self?.check() }
+            self.timer = timer
+            timer.resume()
+        }
+    }
+
+    private func resetListeners() {
+        for (var property, callback) in listeners {
+            _ = AudioObjectRemovePropertyListenerBlock(Audio.system, &property, queue, callback)
+        }
+        listeners.removeAll()
+        for selector in [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices,
+                         kAudioHardwarePropertyServiceRestarted] {
+            var property = Audio.address(selector)
+            let callback: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                guard let self else { return }
+                if selector == kAudioHardwarePropertyServiceRestarted {
+                    // HAL invalidates listeners on reset; re-establish rather than keeping stale registrations.
+                    self.queue.async { self.resetListeners(); self.scheduleCheck() }
+                } else { self.scheduleCheck() }
+            }
+            let status = AudioObjectAddPropertyListenerBlock(Audio.system, &property, queue, callback)
+            if status == noErr { listeners.append((property, callback)) }
+            else { logger.error("Listener registration failed: \(status); five-second fallback remains active.") }
+        }
+        nextAttempt = .distantPast
+    }
+
+    private func scheduleCheck() {
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.check() }
+        pending = work
+        queue.asyncAfter(deadline: .now() + .milliseconds(100), execute: work)
+    }
+
+    private func report(_ state: String, _ message: String) {
+        let key = "\(state): \(message)"
+        if key != lastMessage {
+            if state == "error" { logger.error("\(message, privacy: .public)") }
+            else { logger.notice("\(message, privacy: .public)") }
+        }
+        if key != lastMessage || Date().timeIntervalSince(lastHealthWrite) >= 30 {
+            do { try Storage.write(Health(state: state, message: message), to: paths.health) }
+            catch { logger.error("Could not write health status: \(String(describing: error), privacy: .public)") }
+            lastHealthWrite = Date()
+        }
+        lastMessage = key
+    }
+
+    private func check() {
+        do {
+            let configuration = try Storage.configuration(at: paths)
+            let pause = try Storage.pause(at: paths)
+            // Pausing also suppresses pending restore verification and retries.
+            if pause.isPaused(at: Date()) {
+                verificationUID = nil; failures = 0; nextAttempt = .distantPast
+                report("paused", "Automatic microphone restoration is paused.")
+                return
+            }
+            guard Date() >= nextAttempt else { return }
+            let audio = try Audio.snapshot()
+            if let expected = verificationUID {
+                verificationUID = nil
+                if audio.input?.uid == expected {
+                    report("active", "Preferred microphone restored and verified.")
+                } else if audio.input?.uid == configuration.blockedInputUID {
+                    throw GuardError("Microphone change did not stick; retrying with backoff.")
+                }
+            }
+            switch Policy.decide(configuration: configuration, pause: pause, now: Date(),
+                                 current: audio.input, devices: audio.devices) {
+            case .paused: break
+            case .unchanged:
+                failures = 0; nextAttempt = .distantPast
+                report("active", "Monitoring; current microphone selection is respected.")
+            case .preferredUnavailable:
+                failures = 0
+                report("waiting", "Preferred microphone is unavailable; leaving input unchanged.")
+            case .restore(let id):
+                // Recheck immediately before writing, so an intervening manual input selection wins.
+                let currentID = try Audio.scalar(Audio.system, kAudioHardwarePropertyDefaultInputDevice)
+                guard currentID == audio.inputID else { scheduleCheck(); return }
+                try Audio.setInput(id)
+                verificationUID = configuration.preferredInputUID
+                nextAttempt = Date().addingTimeInterval(0.3)
+                report("restoring", "Requested preferred microphone; awaiting Core Audio confirmation.")
+                queue.asyncAfter(deadline: .now() + .milliseconds(400)) { [weak self] in self?.check() }
+            }
+        } catch {
+            failures = min(failures + 1, 6)
+            nextAttempt = Date().addingTimeInterval(min(pow(2, Double(failures - 1)), 30))
+            report("error", "\(error)")
+        }
+    }
+}

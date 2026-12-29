@@ -2,3 +2,7 @@
 __pycache__/
 *.log
 .DS_Store
+.swiftpm/
+configuration.json
+pause.json
+health.json
