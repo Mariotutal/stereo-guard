@@ -1,5 +1,6 @@
 import Foundation
 import CoreAudio
+import AppKit
 import MicGuardCore
 
 struct AudioSnapshot {
@@ -39,9 +40,26 @@ enum Audio {
         try check(AudioObjectGetPropertyData(id, &property, 0, nil, &size, &value), "Read audio property")
         return value
     }
+    static func sampleRate(_ id: AudioObjectID) -> Double {
+        var property = address(kAudioDevicePropertyNominalSampleRate)
+        var value: Double = 0
+        var size = UInt32(MemoryLayout<Double>.size)
+        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &value) == noErr else { return 0 }
+        return value
+    }
+    static func channels(_ id: AudioObjectID, input: Bool) -> Int {
+        var property = address(kAudioDevicePropertyStreamConfiguration,
+                               input ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(id, &property, 0, nil, &size) == noErr, size > 0 else { return 0 }
+        let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment)
+        defer { raw.deallocate() }
+        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, raw) == noErr else { return 0 }
+        let list = raw.bindMemory(to: AudioBufferList.self, capacity: 1)
+        return UnsafeMutableAudioBufferListPointer(list).reduce(0) { $0 + Int($1.mNumberChannels) }
+    }
     static func deviceIDs() throws -> [AudioObjectID] {
         var property = address(kAudioHardwarePropertyDevices)
-        // Devices can appear between the size query and the read.
         for attempt in 0..<3 {
             var size: UInt32 = 0
             try check(AudioObjectGetPropertyDataSize(system, &property, 0, nil, &size), "List audio devices")
@@ -57,12 +75,17 @@ enum Audio {
     }
     static func snapshot() throws -> AudioSnapshot {
         let devices = try deviceIDs().map { id -> InputDevice in
-            var property = address(kAudioDevicePropertyStreams, kAudioDevicePropertyScopeInput)
-            var size: UInt32 = 0
-            try check(AudioObjectGetPropertyDataSize(id, &property, 0, nil, &size), "Read input streams")
+            let inputChannels = channels(id, input: true)
+            let outputChannels = channels(id, input: false)
             return try InputDevice(id: id, uid: string(id, kAudioDevicePropertyDeviceUID),
-                                   name: string(id, kAudioObjectPropertyName), hasInput: size > 0,
-                                   isAlive: scalar(id, kAudioDevicePropertyDeviceIsAlive) != 0)
+                                   name: string(id, kAudioObjectPropertyName),
+                                   hasInput: inputChannels > 0,
+                                   isAlive: scalar(id, kAudioDevicePropertyDeviceIsAlive) != 0,
+                                   hasOutput: outputChannels > 0,
+                                   transport: (try? scalar(id, kAudioDevicePropertyTransportType)) ?? Transport.unknown,
+                                   sampleRate: sampleRate(id),
+                                   inputChannels: inputChannels,
+                                   outputChannels: outputChannels)
         }
         return try AudioSnapshot(devices: devices,
                                  inputID: scalar(system, kAudioHardwarePropertyDefaultInputDevice),
@@ -73,5 +96,31 @@ enum Audio {
         var value = id
         try check(AudioObjectSetPropertyData(system, &property, 0, nil,
                                             UInt32(MemoryLayout<UInt32>.size), &value), "Set default microphone")
+    }
+
+    /// Read-only list of processes with an active input stream. Available on
+    /// macOS 14.2 and later. Older systems simply return an empty list.
+    /// This never records audio and is not used for enforcement.
+    static func inputClients() -> [String] {
+        var property = address(kAudioHardwarePropertyProcessObjectList)
+        guard AudioObjectHasProperty(system, &property) else { return [] }
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &property, 0, nil, &size) == noErr, size > 0 else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &property, 0, nil, &size, &ids) == noErr else { return [] }
+        var names: [String] = []
+        for id in ids.prefix(Int(size) / MemoryLayout<AudioObjectID>.size) {
+            guard (try? scalar(id, kAudioProcessPropertyIsRunningInput)) == 1 else { continue }
+            let pid = pid_t((try? scalar(id, kAudioProcessPropertyPID)) ?? 0)
+            if pid == ProcessInfo.processInfo.processIdentifier { continue }
+            if let app = NSRunningApplication(processIdentifier: pid), let name = app.localizedName, !name.isEmpty {
+                names.append(name)
+            } else if let bundle = try? string(id, kAudioProcessPropertyBundleID), !bundle.isEmpty {
+                names.append(bundle)
+            } else if pid > 0 {
+                names.append("pid \(pid)")
+            }
+        }
+        return Array(Set(names)).sorted()
     }
 }

@@ -21,6 +21,17 @@ public struct Installer {
         return try PropertyListSerialization.data(fromPropertyList: properties, format: .xml, options: 0)
     }
 
+    /// Optional login item that reopens the menu bar app. Protection does not
+    /// depend on this agent; the helper LaunchAgent is the one with KeepAlive.
+    public func menuAgentData() throws -> Data {
+        let properties: [String: Any] = [
+            "Label": InstallationPaths.menuLabel,
+            "ProgramArguments": ["/usr/bin/open", "-a", paths.menuApp.path],
+            "RunAtLoad": true, "KeepAlive": false,
+        ]
+        return try PropertyListSerialization.data(fromPropertyList: properties, format: .xml, options: 0)
+    }
+
     /// Stage on the destination filesystem, then swap. Failed activation restores
     /// the previous files and previous loaded/unloaded service state.
     public func install(binary: URL, configuration: Configuration,
@@ -55,6 +66,9 @@ public struct Installer {
             try fm.moveItem(at: staged, to: paths.directory); installed = true
             try newAgent.write(to: paths.agent, options: .atomic)
             try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: paths.agent.path)
+            if fm.fileExists(atPath: paths.menuApp.path) {
+                try menuAgentData().write(to: paths.menuAgent, options: .atomic)
+            }
             if !stageOnly { try service?.start(agent: paths.agent) }
         } catch {
             let failure = error
@@ -77,6 +91,8 @@ public struct Installer {
         if service.isLoaded() { try service.stop() }
         let fm = FileManager.default
         if fm.fileExists(atPath: paths.agent.path) { try fm.removeItem(at: paths.agent) }
+        if fm.fileExists(atPath: paths.menuAgent.path) { try fm.removeItem(at: paths.menuAgent) }
         if fm.fileExists(atPath: paths.directory.path) { try fm.removeItem(at: paths.directory) }
+        if fm.fileExists(atPath: paths.legacyAgent.path) { try fm.removeItem(at: paths.legacyAgent) }
     }
 }

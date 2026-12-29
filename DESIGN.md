@@ -1,37 +1,62 @@
 # Design decisions
 
+## Product
+
+Stereo Guard keeps Bluetooth playback in the higher-quality listening mode. It does that by restoring a preferred non-Bluetooth microphone when a Bluetooth headset becomes the system input. The first release was specialized to a Zone Vibe 100. The current design treats any Bluetooth or Bluetooth LE headset mic as the same problem. The GitHub repository is `stereo-guard`; version 0.3.0 remains the last Zone Vibe Mic Guard release.
+
+The menu bar is the everyday interface. The login helper remains a separate background process so a closed or crashed menu cannot stop protection.
+
 ## Why native Swift
 
-Swift calls Core Audio directly for device information, default-input changes, and notifications. Foundation supplies JSON, property-list serialization, files, and process execution. Python was only used for setup; it added an interpreter requirement without improving the running helper.
+Swift calls Core Audio directly for device information, default-input changes, process objects, and notifications. Foundation supplies JSON, property-list serialization, files, and process execution. No third-party runtime is required.
 
-A small shell script invokes the Swift compiler directly, with no package resolution needed. The Swift package remains available for editors and tests. Installation stays in Swift: process arguments are passed without shell evaluation, plist serialization handles special characters, and upgrade rollback can be tested independently.
+## Architecture
 
-## Scope and alternatives
+```
+Stereo Guard.app          menu bar, status, pause/resume, first-run enable
+        |  status --json / pause / resume
+        v
+micguard LaunchAgent      enforcement, KeepAlive, wake and reconnect recovery
+        |
+        +-- Policy        pure decision from snapshot + configuration + pause
+        +-- Quality       Bluetooth output stereo vs call-mode heuristic
+        +-- Clients       which processes currently have an active input stream
+        +-- Audio         Core Audio adapter
+```
 
-App-specific microphone selection is the first defense when an app opens a headset input directly. This helper handles system-default input changes. It is reactive; it cannot disable the Bluetooth mic or force a codec. Output-only headset modes in some audio utilities may be a better preventive solution, subject to device and macOS support.
+Enforcement never depends on the menu, the quality heuristic, or the client list. Those are diagnosis. If a heuristic is wrong, playback protection still works.
 
-A menu-bar app using `SMAppService` would offer visible controls and app-owned background registration. Apple's agent API expects a plist inside an app bundle. Bundling, signing, notarization, and releases add distribution work beyond this small source-built CLI. Keep the per-user LaunchAgent for now; use an app bundle if a GUI becomes a goal.
+## macOS stability
 
-The installer preview now bundles a small native setup/control window. It delegates activation to the same per-user CLI installer, so it preserves the existing service and rollback model. Package installation only places the app in the user's home Applications folder; it runs no package scripts and does not activate the helper as root. A persistent menu-bar app with `SMAppService` remains a separate future step.
+- Event-driven Core Audio listeners, with a five-second fallback.
+- Re-register listeners after wake and after a Core Audio service restart.
+- Verify every microphone change and retry with capped backoff.
+- launchd KeepAlive restarts the helper if it exits.
+- Leave output, volume, EQ, and Bluetooth connections unchanged.
+- Do not record audio, request microphone permission, or use private APIs.
+- Do not restart `coreaudiod` or change system Bluetooth settings.
+- Process-object inspection is read-only and optional on older macOS.
 
-## Policy and privacy
+macOS has no public API to freeze the default input or to disable a headset microphone. Stereo Guard therefore restores the preferred input after a change. Paid tools that advertise Output Only still cannot stop every app from opening a headset mic.
 
-Names are used only for first-install discovery. Local configuration pins stable UIDs, so renames and changes to transient Core Audio IDs do not affect policy. Personal IDs are never committed. A preferred device must be alive and have input streams. Other microphone selections are respected; pause permits intentional headset use.
+## Policy
 
-Configuration, pause, and health files are atomic and mode 0600. `devices` and `status` expose UIDs locally for configuration: redact before sharing. The helper creates no recording streams and makes no network requests.
+A device is blocked when it is a Bluetooth or Bluetooth LE input, or when it matches an explicitly configured blocked UID. USB, built-in, and other non-Bluetooth microphones are respected. If the preferred microphone is unavailable, the helper waits.
 
-## Recovery
+Pause lets the user keep a headset mic on purpose. Timed pauses expire automatically.
 
-Enforcement runs on a serial queue, with device-event debouncing. Every check reads current configuration/pause state. The current default is rechecked immediately before writing, and changes are verified asynchronously. Consecutive failures use capped backoff. Invalid configuration or pause state prevents enforcement and reports an error.
+Stable Core Audio UIDs are stored locally. Device names are used only for display.
 
-Core Audio resets invalidate listeners; the helper re-registers on reset and wake. A five-second watchdog covers missed notifications and timed-pause expiry. Persistent pause survives launchd restarts. Diagnostics use deduplicated unified logging and a single local health snapshot.
+## Quality and clients
 
-Upgrades stage replacements before stopping the service. Activation requires fresh health from a live process. Failed activation restores prior files and the loaded/unloaded service state. Rollback errors retain any remaining backup and report its location.
+Playback quality is inferred from the current Bluetooth **output** device: stereo needs at least two output channels and a sample rate of 32 kHz or higher. The headset input can remain at 16 kHz while playback is still stereo, so input format is not used as the quality signal.
 
-## Validation and limits
+On macOS 14.2 and later, Core Audio process objects report which processes have an active input stream. Stereo Guard uses that list only to explain why sound may still be thin.
 
-Automated tests cover reconnect-like object-ID changes, renamed/duplicate devices, unavailable microphones, pauses and expiry, malformed state, paths with spaces/XML characters, upgrades, activation failure rollback, and uninstall idempotency. Tests do not activate a real service or change audio routing.
+## Migration
 
-Live validation separately checks reconnect, pause/resume, timed expiry, and launchd process restart. Sleep/wake, logout/login, and audio-service restart should be tested in a dedicated manual session because they disrupt active work. Their reliability must not be inferred solely from unit tests.
+Installing Stereo Guard stops the older Zone Vibe Mic Guard login helper if it is present, copies a valid preferred-microphone choice forward, and writes the new Bluetooth-wide rule. The old files stay until the new helper reports readiness.
 
-Signed/notarized releases, a menu-bar interface, more hardware coverage, and preventing all headset microphone use remain future work.
+## Limits
+
+App-specific microphone selection can still open a headset mic. Call apps should use System Default or the preferred Mac microphone. Signed/notarized distribution, fallback microphones, and a public Output Only API remain future work.

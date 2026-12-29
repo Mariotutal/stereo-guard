@@ -1,107 +1,140 @@
-# Zone Vibe Mic Guard
+# Stereo Guard
 
-A small Mac helper that keeps the MacBook microphone selected when a Zone Vibe 100 headset connects.
+Keep Bluetooth headphones in stereo on a Mac.
 
-When the headset takes over the Mac microphone, music and video can sound thinner. Mic Guard switches the system microphone back to the MacBook so playback stays in better quality. Speakers, volume, and EQ stay as they are.
+When a headset microphone becomes the Mac’s input, Bluetooth can drop into a lower-quality call mode. Stereo Guard switches the system microphone back to the MacBook, or to another microphone you choose. It works with Zone Vibe 100, AirPods, and other Bluetooth headsets.
+
+The previous version of this project was **Zone Vibe Mic Guard**. Version 0.3.0 remains available as that earlier, Zone Vibe-only release. Stereo Guard 0.4.0 is the current product.
+
+## Why this exists
+
+Bluetooth headphones have two listening modes:
+
+- **Stereo**: higher-quality playback
+- **Call mode**: lower quality, used when the headset microphone is active
+
+macOS often selects a newly connected headset as both the speaker and the microphone. After that, music, videos, and games can sound thin until the headset microphone is unused again. Apple describes this in [If sound quality is reduced when using Bluetooth headphones with your Mac](https://support.apple.com/en-us/102217).
+
+Stereo Guard keeps your preferred microphone selected so the headset can stay in stereo for listening.
 
 ## What you need
 
 - A Mac with macOS 13 or newer
-- A Zone Vibe 100
+- Bluetooth headphones or a headset
 - Your normal user account
+
+No Apple Developer account, Python, or administrator password is required for the free install routes.
+
+## What Stereo Guard does
+
+- Restores your preferred microphone when a Bluetooth headset microphone becomes the Mac’s input
+- Leaves speakers, volume, and EQ unchanged
+- Works with any Bluetooth or Bluetooth LE headset, not only Zone Vibe 100
+- Respects USB and other non-Bluetooth microphones
+- Shows **Stereo**, **Call**, **Paused**, or **Mic** in the menu bar
+- Lists apps that are currently using a microphone
+- Starts at login and keeps running if the menu is closed
+
+The helper command is still named `micguard`. That name is the background program Stereo Guard uses.
+
+## What it does not do
+
+- It does not record audio
+- It does not use the network
+- It does not change Bluetooth connections
+- It cannot freeze the Mac’s microphone choice or disable a headset microphone; macOS has no public API for that
+- It cannot stop a call app that opens the headset microphone by name
+
+If sound is still thin, set that app’s microphone to **System Default** or **MacBook Pro Microphone**.
 
 ## Install
 
-Pick one method. After setup, the helper starts when you log in.
+### Download the installer
 
-### 1. Download the installer
-
-This is the easiest option. No Terminal or developer tools are required.
-
-1. Download [the v0.3.0 installer](https://github.com/Mariotutal/zone-vibe-mic-guard/releases/download/v0.3.0/ZoneVibeMicGuard-0.3.0-universal-preview-unsigned.pkg).
+1. Download the latest installer from [Releases](https://github.com/Mariotutal/stereo-guard/releases). Until a 0.4.0 release is published, the current public package is the earlier Zone Vibe Mic Guard 0.3.0 preview.
 2. Open the package and install it.
-3. Open **Zone Vibe Mic Guard** from the Applications folder in your home folder.
-4. Connect the headset and click **Enable / Update**.
+3. Open **Stereo Guard** from the Applications folder in your home folder.
+4. In the menu bar, choose **Enable**.
 
 This preview is unsigned. If macOS blocks it, open **System Settings → Privacy & Security** and choose **Open Anyway**. [Apple’s instructions](https://support.apple.com/en-gb/102445).
 
-Pause, resume, and removal are in that same window.
-
-### 2. Homebrew
+### Homebrew
 
 ```sh
 brew tap mariotutal/tap
 brew install --build-from-source mariotutal/tap/zone-vibe-mic-guard
-```
-
-Connect the headset, then:
-
-```sh
 micguard install
-micguard status
 ```
 
-### 3. Build from source
+The Homebrew formula name stays `zone-vibe-mic-guard` until a Stereo Guard release is published. After that, the formula will be updated to the new product.
 
-Install Apple’s free Command Line Tools first if needed: `xcode-select --install`.
+### Build from source
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/Mariotutal/zone-vibe-mic-guard.git
-cd zone-vibe-mic-guard
+git clone https://github.com/Mariotutal/stereo-guard.git
+cd stereo-guard
 sh build.sh
 .build/native/micguard install
-.build/native/micguard status
 ```
 
-Connect the headset before the first install.
-
-More install, update, and checksum details are in [docs/INSTALL.md](docs/INSTALL.md).
+More install details are in [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Everyday use
 
-Leave the helper running. If macOS switches the microphone to the Zone Vibe 100, Mic Guard switches it back to the MacBook microphone.
+Leave Stereo Guard running. The menu bar title is the current state:
 
-To use the headset microphone on purpose, pause Mic Guard first. In the setup app, click **Pause**. From Terminal:
+- **Stereo**: Bluetooth playback is in the higher-quality mode
+- **Call**: playback has dropped to call mode
+- **Paused**: protection is off for now
+- **Mic**: protection is on, and the current output is not a Bluetooth headset
 
-```sh
-"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" pause --minutes 30
-"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" resume
-```
+Open the menu to see the current microphone, output device, and any apps using a microphone.
 
-Homebrew users can run `micguard pause --minutes 30` and `micguard resume`.
+To use the headset microphone on purpose, choose **Pause 30 minutes** or **Pause until I resume**.
 
-Check status:
+Closing the menu does not stop protection. The login helper keeps running.
 
-```sh
-"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" status
-```
+## If you already use Zone Vibe Mic Guard
 
-A healthy setup shows the MacBook microphone as the input and the Zone Vibe 100 as the output.
+Enable Stereo Guard from the new menu, or run `micguard install` from the new helper. Stereo Guard stops the older login item, keeps your preferred microphone if that choice is still valid, and then blocks Bluetooth headset microphones in general.
 
-## If sound still seems thin
+Your current Zone Vibe helper can stay installed until you choose to enable Stereo Guard.
 
-Mic Guard only changes the Mac’s default microphone. A call or recording app can still choose the headset mic on its own. In that app, set the microphone to **System Default** or **MacBook Pro Microphone**.
-
-Also confirm:
-
-- Sound output is **Zone Vibe 100**
-- Sound input is **MacBook Pro Microphone**
-
-## Uninstall
-
-If you used the installer, open **Zone Vibe Mic Guard**, click **Remove Helper**, then move the app from the home Applications folder to Trash.
-
-From Terminal:
+## Choose a different microphone
 
 ```sh
-"$HOME/Library/Application Support/ZoneVibeMicGuard/micguard" uninstall
+micguard devices
+micguard configure --preferred-input-uid 'PREFERRED_MIC_UID_FROM_DEVICES'
 ```
 
-Homebrew users can then run:
+Use the UID printed by `devices`. Device names can change; the UID is the stable identifier.
+
+## Pause, status, and removal
+
+From Terminal, after install:
 
 ```sh
-brew uninstall mariotutal/tap/zone-vibe-mic-guard
+"$HOME/Library/Application Support/StereoGuard/micguard" status
+"$HOME/Library/Application Support/StereoGuard/micguard" pause --minutes 30
+"$HOME/Library/Application Support/StereoGuard/micguard" resume
+"$HOME/Library/Application Support/StereoGuard/micguard" uninstall
 ```
+
+From the menu bar, choose **Remove Helper**, then move Stereo Guard from the home Applications folder to Trash.
+
+Uninstalling does not change the microphone or speakers that are currently selected.
+
+## Privacy
+
+Stereo Guard reads audio device names and which apps have an active microphone stream. It stores the preferred microphone identifier only on this Mac. It does not record sound, request microphone permission, or send data anywhere.
+
+## Limits
+
+- A call app can still open the headset microphone directly
+- If the preferred microphone is unplugged or unavailable, Stereo Guard waits instead of guessing another one
+- The Stereo / Call indicator is a reading of the current Bluetooth output format; protection itself does not depend on that reading
+- The unsigned preview may need a one-time Open Anyway approval
+- Signed and notarized distribution is future work
 
 ## License
 

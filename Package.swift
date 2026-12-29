@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "ZoneVibeMicGuard",
+    name: "StereoGuard",
     platforms: [.macOS(.v13)],
     products: [.executable(name: "micguard", targets: ["MicGuard"])],
     targets: [

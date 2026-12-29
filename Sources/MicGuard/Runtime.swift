@@ -4,11 +4,13 @@ import CoreAudio
 import OSLog
 import MicGuardCore
 
-let settingsNotification = Notification.Name("local.zonevibe.micguard.settingsChanged")
+let settingsNotification = Notification.Name("local.stereoguard.settingsChanged")
 
+/// Background enforcement. The menu bar app is a separate process, so closing
+/// or crashing the menu cannot stop this helper.
 final class GuardRuntime {
     private let paths: InstallationPaths
-    private let queue = DispatchQueue(label: "local.zonevibe.micguard.audio")
+    private let queue = DispatchQueue(label: "local.stereoguard.audio")
     private let logger = Logger(subsystem: InstallationPaths.label, category: "runtime")
     private var listeners: [(AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var observers: [NSObjectProtocol] = []
@@ -48,8 +50,8 @@ final class GuardRuntime {
             _ = AudioObjectRemovePropertyListenerBlock(Audio.system, &property, queue, callback)
         }
         listeners.removeAll()
-        for selector in [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices,
-                         kAudioHardwarePropertyServiceRestarted] {
+        for selector in [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDefaultOutputDevice,
+                         kAudioHardwarePropertyDevices, kAudioHardwarePropertyServiceRestarted] {
             var property = Audio.address(selector)
             let callback: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
                 guard let self else { return }
@@ -102,7 +104,9 @@ final class GuardRuntime {
                 verificationUID = nil
                 if audio.input?.uid == expected {
                     report("active", "Preferred microphone restored and verified.")
-                } else if audio.input?.uid == configuration.blockedInputUID {
+                } else if let current = audio.input, configuration.blocks(current) {
+                    // Bluetooth-wide blocking often has no single blocked UID, so
+                    // retry whenever the restored input is still a blocked device.
                     throw GuardError("Microphone change did not stick; retrying with backoff.")
                 }
             }
@@ -111,7 +115,8 @@ final class GuardRuntime {
             case .paused: break
             case .unchanged:
                 failures = 0; nextAttempt = .distantPast
-                report("active", "Monitoring; current microphone selection is respected.")
+                let quality = PlaybackQuality.assess(output: audio.output)
+                report("active", "Monitoring; playback is \(quality.label.lowercased()).")
             case .preferredUnavailable:
                 failures = 0
                 report("waiting", "Preferred microphone is unavailable; leaving input unchanged.")

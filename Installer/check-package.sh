@@ -7,19 +7,20 @@ trap 'rm -rf "$work_dir"' EXIT
 pkgutil --expand-full "$package" "$work_dir/expanded"
 distribution="$work_dir/expanded/Distribution"
 payload="$work_dir/expanded/component.pkg/Payload"
-app="$payload/Applications/Zone Vibe Mic Guard.app"
+app="$payload/Applications/Stereo Guard.app"
 test "$(xmllint --xpath 'count(/installer-gui-script/domains[@enable_currentUserHome="true" and @enable_localSystem="false" and @enable_anywhere="false"])' "$distribution")" = 1
 test "$(xmllint --xpath 'string(/installer-gui-script/options/@require-scripts)' "$distribution")" = false
 test "$(xmllint --xpath 'string(/installer-gui-script/volume-check/allowed-os-versions/os-version/@min)' "$distribution")" = 13.0
 test ! -e "$work_dir/expanded/component.pkg/Scripts"
 test ! -e "$payload/Library"
-test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.mariotutal.zone-vibe-mic-guard.setup
+test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.mariotutal.stereo-guard
 test "$(plutil -extract LSMinimumSystemVersion raw -o - "$app/Contents/Info.plist")" = 13.0
-for binary in "$app/Contents/MacOS/MicGuardSetup" "$app/Contents/Resources/micguard"; do
+test "$(plutil -extract LSUIElement raw -o - "$app/Contents/Info.plist")" = true
+for binary in "$app/Contents/MacOS/StereoGuardMenu" "$app/Contents/Resources/micguard"; do
   architectures=" $(xcrun lipo -archs "$binary") "
   [[ "$architectures" == *' arm64 '* && "$architectures" == *' x86_64 '* ]]
   codesign --verify --strict "$binary"
 done
 codesign --verify --strict "$app"
-"$app/Contents/MacOS/MicGuardSetup" --smoke-test >/dev/null
+"$app/Contents/MacOS/StereoGuardMenu" --smoke-test >/dev/null
 printf 'PASS: home-only package, no install scripts/settings payload, universal code-signature integrity, native helper smoke test.\n'

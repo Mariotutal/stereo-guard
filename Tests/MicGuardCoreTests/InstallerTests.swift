@@ -19,7 +19,7 @@ final class FakeService: LoginService {
     var root: URL!
     var paths: InstallationPaths!
     var binary: URL!
-    let config = try! Configuration(blockedInputUID: "test-headset", preferredInputUID: "test-built-in")
+    let config = try! Configuration(preferredInputUID: "test-built-in", blockedInputUID: "test-headset")
 
     init() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("Mic Guard & \"test\"-\(UUID())")
@@ -57,7 +57,7 @@ final class FakeService: LoginService {
         try Data("old binary".utf8).write(to: paths.executable)
         let oldAgent = try Data(contentsOf: paths.agent)
         let service = FakeService(); service.loaded = true; service.failuresRemaining = 1
-        let changed = try Configuration(blockedInputUID: "new-headset", preferredInputUID: "new-mic")
+        let changed = try Configuration(preferredInputUID: "new-mic", blockedInputUID: "new-headset")
         #expect(throws: (any Error).self) { _ = try installer.install(binary: binary, configuration: changed, service: service) }
         #expect(try String(contentsOf: paths.executable) == "old binary")
         #expect(try Storage.configuration(at: paths) == config)

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-  <title>Zone Vibe Mic Guard</title>
+  <title>Stereo Guard</title>
   <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
   <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
   <volume-check><allowed-os-versions><os-version min="13.0"/></allowed-os-versions></volume-check>
   <welcome file="Welcome.html" mime-type="text/html"/>
   <conclusion file="Conclusion.html" mime-type="text/html"/>
   <choices-outline><line choice="micguard"/></choices-outline>
-  <choice id="micguard" visible="false" title="Zone Vibe Mic Guard">
-    <pkg-ref id="io.github.mariotutal.zone-vibe-mic-guard"/>
+  <choice id="micguard" visible="false" title="Stereo Guard">
+    <pkg-ref id="io.github.mariotutal.stereo-guard"/>
   </choice>
-  <pkg-ref id="io.github.mariotutal.zone-vibe-mic-guard">component.pkg</pkg-ref>
+  <pkg-ref id="io.github.mariotutal.stereo-guard">component.pkg</pkg-ref>
 </installer-gui-script>

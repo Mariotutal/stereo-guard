@@ -18,31 +18,32 @@ if [[ -n "$application_identity" || -n "$installer_identity" || -n "$notary_prof
 fi
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/micguard-package.XXXXXX")
 trap 'rm -rf "$work_dir"' EXIT
-app_name='Zone Vibe Mic Guard.app'
+app_name='Stereo Guard.app'
 app="$work_dir/payload/Applications/$app_name"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
 for build_arch in arm64 x86_64; do
   MICGUARD_ARCH="$build_arch" MICGUARD_BUILD_DIR="$work_dir/$build_arch" sh build.sh
   xcrun swiftc -O -swift-version 5 -target "$build_arch-apple-macos13.0" \
-    Installer/Setup.swift -o "$work_dir/$build_arch/MicGuardSetup"
+    Installer/Menu.swift -o "$work_dir/$build_arch/StereoGuardMenu"
 done
 xcrun lipo -create "$work_dir/arm64/micguard" "$work_dir/x86_64/micguard" \
   -output "$app/Contents/Resources/micguard"
-xcrun lipo -create "$work_dir/arm64/MicGuardSetup" "$work_dir/x86_64/MicGuardSetup" \
-  -output "$app/Contents/MacOS/MicGuardSetup"
+xcrun lipo -create "$work_dir/arm64/StereoGuardMenu" "$work_dir/x86_64/StereoGuardMenu" \
+  -output "$app/Contents/MacOS/StereoGuardMenu"
 cp LICENSE "$app/Contents/Resources/LICENSE.txt"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>io.github.mariotutal.zone-vibe-mic-guard.setup</string>
-  <key>CFBundleName</key><string>Zone Vibe Mic Guard</string>
-  <key>CFBundleDisplayName</key><string>Zone Vibe Mic Guard</string>
-  <key>CFBundleExecutable</key><string>MicGuardSetup</string>
+  <key>CFBundleIdentifier</key><string>io.github.mariotutal.stereo-guard</string>
+  <key>CFBundleName</key><string>Stereo Guard</string>
+  <key>CFBundleDisplayName</key><string>Stereo Guard</string>
+  <key>CFBundleExecutable</key><string>StereoGuardMenu</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF
@@ -54,7 +55,6 @@ if [[ -n "$application_identity" ]]; then
   codesign --force --sign "$application_identity" --options runtime --timestamp "$app"
   package_suffix=signed
 else
-  # Ad-hoc code signatures allow local execution, but do not establish Developer ID trust.
   codesign --force --sign - --timestamp=none "$app/Contents/Resources/micguard"
   codesign --force --sign - --timestamp=none "$app"
 fi
@@ -70,9 +70,9 @@ cat > "$work_dir/components.plist" <<EOF
 </dict></array></plist>
 EOF
 pkgbuild --root "$work_dir/payload" --component-plist "$work_dir/components.plist" \
-  --identifier io.github.mariotutal.zone-vibe-mic-guard --version "$version" \
+  --identifier io.github.mariotutal.stereo-guard --version "$version" \
   --ownership recommended --install-location / "$work_dir/component.pkg"
-package="dist/ZoneVibeMicGuard-$version-universal-$package_suffix.pkg"
+package="dist/StereoGuard-$version-universal-$package_suffix.pkg"
 if [[ -n "$installer_identity" ]]; then
   productbuild --distribution Installer/Distribution.xml --resources Installer/Resources \
     --package-path "$work_dir" --sign "$installer_identity" --timestamp "$package"
@@ -85,7 +85,7 @@ if [[ -n "$notary_profile" ]]; then
   xcrun stapler staple "$package"
   xcrun stapler validate "$package"
 fi
-app_copy="dist/.MicGuardSetup-$version-$$.app"
+app_copy="dist/.StereoGuardMenu-$version-$$.app"
 cp -R "$app" "$app_copy"
 if [[ -d "dist/$app_name" ]]; then rm -rf "dist/$app_name"; fi
 mv "$app_copy" "dist/$app_name"

@@ -20,9 +20,9 @@ if [[ -n "${MICGUARD_APPLICATION_IDENTITY:-}${MICGUARD_INSTALLER_IDENTITY:-}${MI
   printf 'This script prepares the free unsigned preview route; omit signing environment variables.\n' >&2; exit 1
 fi
 bash Installer/build-package.sh "$version"
-package="dist/ZoneVibeMicGuard-$version-universal-preview-unsigned.pkg"
+package="dist/StereoGuard-$version-universal-preview-unsigned.pkg"
 bash Installer/check-package.sh "$package"
-source_archive="zone-vibe-mic-guard-$version.tar.gz"
-git archive --format=tar.gz --prefix="zone-vibe-mic-guard-$version/" "$tag" > "dist/$source_archive"
+source_archive="stereo-guard-$version.tar.gz"
+git archive --format=tar.gz --prefix="stereo-guard-$version/" "$tag" > "dist/$source_archive"
 (cd dist && shasum -a 256 "$(basename "$package")" "$source_archive" > SHA256SUMS)
 printf '\nPrepared package, source archive, and SHA256SUMS for %s. Nothing uploaded.\n' "$tag"

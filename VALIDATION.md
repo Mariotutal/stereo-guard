@@ -40,3 +40,13 @@ After the workflow switched to `macos-15-intel`:
 - Locally on Apple Silicon/macOS 27.2.1: the published source archive built, downloaded release assets matched `SHA256SUMS`, `brew test mariotutal/tap/zone-vibe-mic-guard` passed, and the unsigned package check passed. These checks did not replace or reactivate the running helper.
 
 Hosted Intel CI compiles and runs tests; it is not a substitute for physical Intel or older-macOS hardware validation.
+
+## Stereo Guard 0.4.0 local preview
+
+- Generalized the helper from Zone Vibe 100 to any Bluetooth or Bluetooth LE headset input.
+- Added Stereo / Call diagnosis from the Bluetooth output format, and a read-only list of apps using a microphone.
+- Added a menu bar app that talks to the helper and does not own enforcement.
+- 17 Swift Testing tests passed locally.
+- Live Core Audio probe on this Mac reported Stereo while Zone Vibe 100 was the output.
+- Built and structurally checked `dist/StereoGuard-0.4.0-universal-preview-unsigned.pkg`.
+- The previously installed Zone Vibe Mic Guard helper was left running and was not replaced during this preview build.
