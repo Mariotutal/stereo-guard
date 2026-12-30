@@ -64,9 +64,12 @@ final class SettingsWindowController: NSWindowController {
                   action: #selector(toggleVolume))
         addToggle("Show notices", on: report["notifications"] as? Bool ?? true,
                   action: #selector(toggleNotifications))
+        let settings = MenuSettingsStore.load()
         addHeading("Shortcuts")
-        addLabel("Control-Option-Command-P pauses or resumes protection.")
-        addLabel("Control-Option-Command-H uses the headset microphone.")
+        addLabel("\(settings.pauseShortcut.label) pauses or resumes protection.")
+        addButton("Change pause shortcut", action: #selector(changePauseShortcut))
+        addLabel("\(settings.headsetShortcut.label) uses the headset microphone.")
+        addButton("Change headset shortcut", action: #selector(changeHeadsetShortcut))
         addHeading("Shortcuts app and AppleScript")
         addLabel("stereoguard://pause")
         addLabel("stereoguard://resume")
@@ -89,8 +92,12 @@ final class SettingsWindowController: NSWindowController {
             let button = NSButton(title: connected ? "Disconnect" : "Connect", target: self,
                                   action: connected ? #selector(disconnectDevice(_:)) : #selector(connectDevice(_:)))
             button.identifier = NSUserInterfaceItemIdentifier(name)
+            let shortcutTitle = settings.deviceShortcuts[name]?.label ?? "Set shortcut"
+            let shortcut = NSButton(title: shortcutTitle, target: self, action: #selector(changeDeviceShortcut(_:)))
+            shortcut.identifier = NSUserInterfaceItemIdentifier(name)
             row.addArrangedSubview(label)
             row.addArrangedSubview(button)
+            row.addArrangedSubview(shortcut)
             stack.addArrangedSubview(row)
         }
     }
@@ -119,6 +126,10 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(button)
     }
 
+    private func addButton(_ title: String, action: Selector) {
+        stack.addArrangedSubview(NSButton(title: title, target: self, action: action))
+    }
+
     @objc private func toggleBluetooth() {
         let blocked = report["blockBluetooth"] as? Bool ?? true
         run(["configure", blocked ? "--allow-bluetooth" : "--block-bluetooth"])
@@ -134,6 +145,31 @@ final class SettingsWindowController: NSWindowController {
     @objc private func toggleNotifications() {
         let on = report["notifications"] as? Bool ?? true
         run(["configure", on ? "--no-notifications" : "--notifications"])
+    }
+    @objc private func changePauseShortcut() {
+        guard let shortcut = ShortcutRecorder.record(title: "Pause shortcut") else { return }
+        var settings = MenuSettingsStore.load()
+        settings.pauseShortcut = shortcut
+        MenuSettingsStore.save(settings)
+        HotkeyCenter.shared.reload(settings)
+        rebuild()
+    }
+    @objc private func changeHeadsetShortcut() {
+        guard let shortcut = ShortcutRecorder.record(title: "Headset shortcut") else { return }
+        var settings = MenuSettingsStore.load()
+        settings.headsetShortcut = shortcut
+        MenuSettingsStore.save(settings)
+        HotkeyCenter.shared.reload(settings)
+        rebuild()
+    }
+    @objc private func changeDeviceShortcut(_ sender: NSButton) {
+        guard let name = sender.identifier?.rawValue,
+              let shortcut = ShortcutRecorder.record(title: "Shortcut for \(name)") else { return }
+        var settings = MenuSettingsStore.load()
+        settings.deviceShortcuts[name] = shortcut
+        MenuSettingsStore.save(settings)
+        HotkeyCenter.shared.reload(settings)
+        rebuild()
     }
     @objc private func connectDevice(_ sender: NSButton) {
         guard let name = sender.identifier?.rawValue else { return }

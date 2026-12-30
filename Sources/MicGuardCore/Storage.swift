@@ -19,6 +19,7 @@ public struct InstallationPaths {
     public var health: URL { directory.appendingPathComponent("health.json") }
     public var knownDevices: URL { directory.appendingPathComponent("known-devices.json") }
     public var lastAudioDevice: URL { directory.appendingPathComponent("last-audio-device.json") }
+    public var menuSettings: URL { directory.appendingPathComponent("menu-settings.json") }
     public var menuApp: URL { home.appendingPathComponent("Applications/Stereo Guard.app") }
 }
 

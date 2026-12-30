@@ -31,6 +31,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notices.start()
         HotkeyCenter.shared.onPauseToggle = { [weak self] in self?.togglePauseFromShortcut() }
         HotkeyCenter.shared.onUseHeadset = { [weak self] in self?.performUseHeadset() }
+        HotkeyCenter.shared.onDeviceToggle = { [weak self] name in self?.toggleBluetoothDevice(named: name) }
         HotkeyCenter.shared.start()
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
@@ -380,6 +381,12 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func performListening() { runInstalled(["listening"]) }
     func performMeeting() { runInstalled(["meeting"]) }
     func performReconnect() { runInstalled(["reconnect"], timeout: 12) }
+
+    private func toggleBluetoothDevice(named name: String) {
+        let devices = report["bluetoothDevices"] as? [[String: Any]] ?? []
+        let connected = devices.first(where: { ($0["name"] as? String) == name })?["connected"] as? Bool ?? false
+        runInstalled([connected ? "disconnect" : "connect", "--name", name], timeout: 12)
+    }
 
     private func togglePauseFromShortcut() {
         if (report["policy"] as? String) == "paused" { performResume() }

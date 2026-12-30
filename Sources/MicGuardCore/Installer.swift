@@ -60,6 +60,9 @@ public struct Installer {
         if fm.fileExists(atPath: paths.lastAudioDevice.path) {
             try fm.copyItem(at: paths.lastAudioDevice, to: staged.appendingPathComponent("last-audio-device.json"))
         }
+        if fm.fileExists(atPath: paths.menuSettings.path) {
+            try fm.copyItem(at: paths.menuSettings, to: staged.appendingPathComponent("menu-settings.json"))
+        }
         let newAgent = try agentData()
         let oldAgent = fm.fileExists(atPath: paths.agent.path) ? try Data(contentsOf: paths.agent) : nil
         let oldMenuAgent = fm.fileExists(atPath: paths.menuAgent.path) ? try Data(contentsOf: paths.menuAgent) : nil
