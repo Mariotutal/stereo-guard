@@ -37,8 +37,10 @@ Stereo Guard is meant to be adjustable:
 - Block or allow Bluetooth headset microphones
 - Block or allow the iPhone Continuity microphone
 - Lock the preferred microphone’s input volume, if that device exposes a volume control
+- Connect or disconnect a paired Bluetooth device
+- Open Settings for the less common choices
 
-The menu bar is the everyday place for these choices. The same options are available from Terminal.
+The menu bar is the everyday place for these choices. The same options are available from Terminal, Shortcuts, and AppleScript.
 
 ## What Stereo Guard does
 
@@ -49,6 +51,8 @@ The menu bar is the everyday place for these choices. The same options are avail
 - Shows **Stereo**, **Call**, **Paused**, or **Mic** in the menu bar
 - Shows the headset battery level when macOS reports it
 - Lists apps that are currently using a microphone
+- Keeps a saved microphone visible after it disconnects
+- Can notify you when playback drops to Call or when the preferred microphone is restored, using Notification Center or a short on-screen notice
 - Starts at login and keeps running if the menu is closed
 
 The helper command is still named `micguard`. That name is the background program Stereo Guard uses.
@@ -59,7 +63,8 @@ These limits are real, and Stereo Guard does not pretend otherwise:
 
 - It cannot hide a headset microphone or mark a Bluetooth device Output Only. On this Mac, those Core Audio properties are read-only for a normal app.
 - It cannot stop a call app that opens the headset microphone by name.
-- It does not record audio, use the network, or change Bluetooth connections.
+- It does not record audio or use the network.
+- It changes a Bluetooth connection only when you ask it to connect or disconnect a device.
 
 If sound is still thin, set the call app’s microphone to **System Default** or **MacBook Pro Microphone**.
 
@@ -106,6 +111,13 @@ Leave Stereo Guard running. The menu bar title is the current state:
 
 Open the menu to see the current microphone, output device, headset battery when macOS reports it, apps using a microphone, and the choices above.
 
+Keyboard shortcuts:
+
+- **Control-Option-Command-P**: pause or resume protection
+- **Control-Option-Command-H**: use the headset microphone
+
+Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, and `stereoguard://use-headset`.
+
 Closing the menu does not stop protection. The login helper keeps running.
 
 ## If you already use Zone Vibe Mic Guard
@@ -126,6 +138,9 @@ micguard configure --lock-input-volume current
 micguard use-headset
 micguard pause --minutes 30
 micguard resume
+micguard bluetooth
+micguard connect --name 'DEVICE_NAME'
+micguard disconnect --name 'DEVICE_NAME'
 micguard status
 ```
 
@@ -151,7 +166,7 @@ Uninstalling does not change the microphone or speakers that are currently selec
 
 ## Privacy
 
-Stereo Guard reads audio device names, accessory battery levels reported by macOS, and which apps have an active microphone stream. It stores your microphone choices only on this Mac. It does not record sound, request microphone permission, or send data anywhere.
+Stereo Guard reads audio device names, paired Bluetooth device names, accessory battery levels reported by macOS, and which apps have an active microphone stream. It stores your microphone choices only on this Mac. It does not record sound, request microphone permission, or send data anywhere.
 
 ## License
 

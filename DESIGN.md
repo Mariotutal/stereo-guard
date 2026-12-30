@@ -35,7 +35,8 @@ Enforcement never depends on the menu, the quality heuristic, or the client list
 - launchd KeepAlive restarts the helper if it exits. A run lock keeps a second helper from enforcing at the same time.
 - Optional input-volume lock cannot delay microphone restoration.
 - Menu status calls time out and do not freeze the menu bar.
-- Leave output, output volume, EQ, and Bluetooth connections unchanged.
+- Leave output, output volume, and EQ unchanged.
+- Change a Bluetooth connection only when the user asks to connect or disconnect a device.
 - Input-volume lock is optional and applies only when the chosen microphone exposes a settable input volume.
 - Do not record audio, request microphone permission, or use private APIs.
 - Do not restart `coreaudiod` or change system Bluetooth settings.
@@ -51,7 +52,9 @@ A device is blocked when it is a Bluetooth or Bluetooth LE input, an optional Co
 
 Pause lets the user keep a headset mic on purpose. Timed pauses expire automatically. `use-headset` pauses protection and selects a headset microphone.
 
-Stable Core Audio UIDs are stored locally. Device names are used only for display.
+Stable Core Audio UIDs are stored locally. Device names are used only for display. A saved microphone stays listed after it disconnects.
+
+The menu bar app also owns global shortcuts, notices, the Settings window, Shortcuts URLs, and AppleScript commands. Those controls call the helper. They do not enforce microphone policy themselves.
 
 ## Quality and clients
 

@@ -63,3 +63,18 @@ Hosted Intel CI compiles and runs tests; it is not a substitute for physical Int
 - Staged install with spaces and special characters in the path passed.
 - Built and structurally checked `dist/StereoGuard-0.5.0-universal-preview-unsigned.pkg`.
 - The previously installed Zone Vibe Mic Guard helper was left running and was not replaced.
+
+## Stereo Guard 0.6.0 local preview
+
+- Added keyboard shortcuts, Shortcuts URLs, AppleScript commands, notices, a Settings window, remembered disconnected microphones, and per-device Bluetooth connect or disconnect.
+- 25 Swift Testing tests passed locally.
+- Live helper listed paired Bluetooth devices without printing hardware addresses.
+- `stereoguard://pause` and `stereoguard://resume` changed policy and then restored enabled protection.
+- AppleScript `pause protection` and `resume protection` changed policy and then restored enabled protection.
+- Settings showed protection choices, shortcut help, and paired Bluetooth devices including disconnected ones.
+- Disconnecting already-disconnected LinkBuds S left Zone Vibe 100 connected, MacBook Pro Microphone as input, and Stereo playback.
+- Carbon shortcuts registered. This session could not inject the global key chord, so the physical Control-Option-Command-P and Control-Option-Command-H presses still need a manual check.
+- Notification Center authorization returned an error for this unsigned preview, so notices fall back to a short on-screen HUD.
+- After `test-input`, the helper restored the MacBook microphone and a 360×84 Stereo Guard HUD appeared on screen.
+- Built and structurally checked `dist/StereoGuard-0.6.0-universal-preview-unsigned.pkg`.
+- Local install was upgraded to 0.6.0. Final routing: MacBook Pro Microphone input, Zone Vibe 100 output, Stereo, battery 60%.
