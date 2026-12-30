@@ -78,6 +78,23 @@ import Foundation
         #expect(decide(headset, pause: timed, now: now) == .paused)
         #expect(decide(headset, pause: timed, now: now.addingTimeInterval(60)) == .restore(2))
     }
+    @Test func testCallDiagnosisNamesTheAppAndLingeringCallMode() {
+        let named = CallDiagnosis.explain(quality: .callMode, inputName: "MacBook Microphone",
+                                          preferredName: "MacBook Microphone", clients: ["zoom.us"],
+                                          inputIsPreferred: true)
+        #expect(named.lingering)
+        #expect(named.cause.contains("zoom.us"))
+        #expect(named.advice.contains("System Default"))
+        let active = CallDiagnosis.explain(quality: .callMode, inputName: "Zone Vibe 100",
+                                           preferredName: "MacBook Microphone", clients: ["FaceTime"],
+                                           inputIsPreferred: false)
+        #expect(!active.lingering)
+        #expect(active.cause.contains("FaceTime"))
+        #expect(CallDiagnosis.explain(quality: .stereo, inputName: "MacBook Microphone",
+                                      preferredName: "MacBook Microphone", clients: [],
+                                      inputIsPreferred: true).cause.isEmpty)
+        #expect(OutputFormat.label(sampleRate: 44100, channels: 2) == "44.1 kHz, 2 channels")
+    }
     @Test func testInvalidAndUnsupportedConfigurationIsRejected() throws {
         #expect(throws: (any Error).self) { _ = try Configuration(preferredInputUID: "x", blockedInputUID: "x") }
         #expect(throws: (any Error).self) { _ = try Configuration(preferredInputUID: "") }

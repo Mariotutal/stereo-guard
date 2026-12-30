@@ -91,13 +91,20 @@ public struct StatusReport: Codable, Equatable {
     public var notifications: Bool
     public var inputs: [StatusInput]
     public var bluetoothDevices: [StatusBluetooth]
+    public var outputFormat: String
+    public var callCause: String
+    public var callAdvice: String
+    public var lingeringCall: Bool
+    public var batteryPercent: Int
 
     public init(product: String = "Stereo Guard", policy: String, input: String, output: String,
                 quality: String, qualityDetail: String, clients: [String], health: String, helper: String,
                 preferredUID: String = "", fallbackUIDs: [String] = [], allowedUIDs: [String] = [],
                 blockBluetooth: Bool = true, blockContinuity: Bool = false, lockInputVolume: Bool = false,
                 battery: String = "", notifications: Bool = true, inputs: [StatusInput] = [],
-                bluetoothDevices: [StatusBluetooth] = []) {
+                bluetoothDevices: [StatusBluetooth] = [], outputFormat: String = "",
+                callCause: String = "", callAdvice: String = "", lingeringCall: Bool = false,
+                batteryPercent: Int = -1) {
         self.product = product; self.policy = policy; self.input = input; self.output = output
         self.quality = quality; self.qualityDetail = qualityDetail; self.clients = clients
         self.health = health; self.helper = helper
@@ -105,5 +112,7 @@ public struct StatusReport: Codable, Equatable {
         self.blockBluetooth = blockBluetooth; self.blockContinuity = blockContinuity
         self.lockInputVolume = lockInputVolume; self.battery = battery; self.notifications = notifications
         self.inputs = inputs; self.bluetoothDevices = bluetoothDevices
+        self.outputFormat = outputFormat; self.callCause = callCause; self.callAdvice = callAdvice
+        self.lingeringCall = lingeringCall; self.batteryPercent = batteryPercent
     }
 }

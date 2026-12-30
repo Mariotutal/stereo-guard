@@ -157,8 +157,14 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
     let health = try? Storage.read(Health.self, from: paths.health)
     let age = health.map { Date().timeIntervalSince($0.checkedAt) } ?? 999
     let batteries = AccessoryBatteryReader.levels()
-    let battery = audio.output.flatMap { AccessoryBattery.level(for: $0.name, in: batteries) }
-        .map { "\($0)%" } ?? ""
+    let batteryLevel = audio.output.flatMap { AccessoryBattery.level(for: $0.name, in: batteries) }
+    let battery = batteryLevel.map { "\($0)%" } ?? ""
+    let clients = Audio.inputClients()
+    let preferredName = audio.devices.first(where: { $0.uid == configuration?.preferredInputUID })?.name
+        ?? "the preferred microphone"
+    let diagnosis = CallDiagnosis.explain(quality: quality, inputName: audio.input?.name ?? "",
+                                          preferredName: preferredName, clients: clients,
+                                          inputIsPreferred: audio.input?.uid == configuration?.preferredInputUID)
     let liveInputs = audio.devices.filter(\.hasInput).map { device in
         StatusInput(name: device.name, uid: device.uid, bluetooth: device.isBluetooth,
                     continuity: device.isContinuity, current: device.id == audio.inputID,
@@ -180,7 +186,7 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
         output: audio.output?.name ?? "Unavailable",
         quality: quality.rawValue,
         qualityDetail: quality.label,
-        clients: Audio.inputClients(),
+        clients: clients,
         health: health.map { "\($0.state) — \($0.message)\(age > 45 ? " [stale status]" : "")" } ?? "no health report available",
         helper: service.isLoaded() ? "loaded" : "not loaded",
         preferredUID: configuration?.preferredInputUID ?? "",
@@ -192,7 +198,13 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
         battery: battery,
         notifications: configuration?.notificationsEnabled ?? true,
         inputs: inputs,
-        bluetoothDevices: BluetoothRadio.statusDevices()
+        bluetoothDevices: BluetoothRadio.statusDevices(),
+        outputFormat: OutputFormat.label(sampleRate: audio.output?.sampleRate ?? 0,
+                                         channels: audio.output?.outputChannels ?? 0),
+        callCause: diagnosis.cause,
+        callAdvice: diagnosis.advice,
+        lingeringCall: diagnosis.lingering,
+        batteryPercent: batteryLevel ?? -1
     )
 }
 
@@ -301,8 +313,11 @@ func main() throws {
         print("Helper: \(report.health)")
         print("Input: \(report.input)\nOutput: \(report.output)")
         print("Playback: \(report.qualityDetail)")
+        if !report.outputFormat.isEmpty { print("Output format: \(report.outputFormat)") }
         if !report.battery.isEmpty { print("Battery: \(report.battery)") }
         print("Apps using a microphone: \(report.clients.isEmpty ? "none" : report.clients.joined(separator: ", "))")
+        if !report.callCause.isEmpty { print("Call mode: \(report.callCause)") }
+        if !report.callAdvice.isEmpty { print("What to do: \(report.callAdvice)") }
         for device in report.bluetoothDevices where device.audio {
             print("Bluetooth: \(device.name) (\(device.connected ? "connected" : "not connected"))")
         }

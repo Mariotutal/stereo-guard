@@ -57,7 +57,9 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let output = report["output"] as? String ?? "Unavailable"
         let policy = report["policy"] as? String ?? "unknown"
         let clients = report["clients"] as? [String] ?? []
-        menu.addItem(withTitle: "Playback: \(quality)", action: nil, keyEquivalent: "")
+        let format = report["outputFormat"] as? String ?? ""
+        menu.addItem(withTitle: format.isEmpty ? "Playback: \(quality)" : "Playback: \(quality) · \(format)",
+                     action: nil, keyEquivalent: "")
         menu.addItem(withTitle: "Listening through: \(output)", action: nil, keyEquivalent: "")
         if let battery = report["battery"] as? String, !battery.isEmpty {
             menu.addItem(withTitle: "Headset battery: \(battery)", action: nil, keyEquivalent: "")
@@ -66,8 +68,15 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !clients.isEmpty {
             menu.addItem(withTitle: "Mic in use: \(clients.joined(separator: ", "))", action: nil, keyEquivalent: "")
         }
-        if quality == "Call mode" {
-            menu.addItem(withTitle: "An app may be using the headset mic", action: nil, keyEquivalent: "")
+        if let cause = report["callCause"] as? String, !cause.isEmpty {
+            menu.addItem(withTitle: cause, action: nil, keyEquivalent: "")
+        }
+        if let advice = report["callAdvice"] as? String, !advice.isEmpty {
+            menu.addItem(withTitle: advice, action: nil, keyEquivalent: "")
+        }
+        if report["lingeringCall"] as? Bool ?? false {
+            menu.addItem(withTitle: "Call mode stayed on after the preferred microphone was restored",
+                         action: nil, keyEquivalent: "")
         }
         let helperState = report["helper"] as? String ?? ""
         let health = report["health"] as? String ?? ""
