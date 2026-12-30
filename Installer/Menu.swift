@@ -4,12 +4,15 @@ import Foundation
 /// Menu bar face of Stereo Guard. It only reads status and asks the helper
 /// to change settings. It does not change audio devices itself.
 final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    static weak var shared: MenuDelegate?
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let pathsHome = FileManager.default.homeDirectoryForCurrentUser
     private var timer: Timer?
     private var report: [String: Any] = [:]
     private var refreshing = false
     private var statusProblem = ""
+    private let notices = NoticeCenter()
+    private var settings: SettingsWindowController?
 
     private var helper: URL {
         pathsHome.appendingPathComponent("Library/Application Support/StereoGuard/micguard")
@@ -19,14 +22,23 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MenuDelegate.shared = self
         NSApp.setActivationPolicy(.accessory)
         item.button?.title = "Stereo"
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
+        notices.start()
+        HotkeyCenter.shared.onPauseToggle = { [weak self] in self?.togglePauseFromShortcut() }
+        HotkeyCenter.shared.onUseHeadset = { [weak self] in self?.performUseHeadset() }
+        HotkeyCenter.shared.start()
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         if CommandLine.arguments.contains("--enable") { enable() }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { handle(url) }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -69,17 +81,21 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(microphoneMenu())
         menu.addItem(fallbackMenu())
-        menu.addItem(withTitle: "Use Headset Microphone", action: #selector(useHeadset), keyEquivalent: "")
+        let headsetItem = menu.addItem(withTitle: "Use Headset Microphone", action: #selector(useHeadset), keyEquivalent: "h")
+        headsetItem.keyEquivalentModifierMask = [.control, .option, .command]
         menu.addItem(allowMenu())
         menu.addItem(.separator())
         if policy == "paused" {
-            menu.addItem(withTitle: "Resume protection", action: #selector(resume), keyEquivalent: "")
+            let resumeItem = menu.addItem(withTitle: "Resume protection", action: #selector(resume), keyEquivalent: "p")
+            resumeItem.keyEquivalentModifierMask = [.control, .option, .command]
         } else {
             menu.addItem(withTitle: "Pause 15 minutes", action: #selector(pauseQuarterHour), keyEquivalent: "")
             menu.addItem(withTitle: "Pause 30 minutes", action: #selector(pauseHalfHour), keyEquivalent: "")
             menu.addItem(withTitle: "Pause 1 hour", action: #selector(pauseHour), keyEquivalent: "")
-            menu.addItem(withTitle: "Pause until I resume", action: #selector(pauseForever), keyEquivalent: "")
+            let pauseItem = menu.addItem(withTitle: "Pause until I resume", action: #selector(pauseForever), keyEquivalent: "p")
+            pauseItem.keyEquivalentModifierMask = [.control, .option, .command]
         }
+        menu.addItem(bluetoothMenu())
         let bluetoothBlocked = report["blockBluetooth"] as? Bool ?? true
         menu.addItem(withTitle: bluetoothBlocked ? "Allow Bluetooth Headset Microphones" : "Block Bluetooth Headset Microphones",
                      action: #selector(toggleBluetooth), keyEquivalent: "")
@@ -89,6 +105,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let volumeLocked = report["lockInputVolume"] as? Bool ?? false
         menu.addItem(withTitle: volumeLocked ? "Unlock Microphone Volume" : "Lock Current Microphone Volume",
                      action: #selector(toggleVolumeLock), keyEquivalent: "")
+        menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         menu.addItem(withTitle: "Open Sound Settings", action: #selector(openSound), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Remove Helper", action: #selector(remove), keyEquivalent: "")
@@ -106,11 +123,13 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let submenu = NSMenu()
         let preferred = report["preferredUID"] as? String ?? ""
         for input in inputs() {
-            let name = input["name"] as? String ?? "Microphone"
+            let available = input["available"] as? Bool ?? true
+            let name = (input["name"] as? String ?? "Microphone") + (available ? "" : " (unavailable)")
             let uid = input["uid"] as? String ?? ""
-            let entry = NSMenuItem(title: name, action: #selector(chooseMicrophone(_:)), keyEquivalent: "")
+            let entry = NSMenuItem(title: name, action: available ? #selector(chooseMicrophone(_:)) : nil, keyEquivalent: "")
             entry.representedObject = uid
             entry.state = uid == preferred ? .on : .off
+            entry.isEnabled = available
             entry.target = self
             submenu.addItem(entry)
         }
@@ -126,7 +145,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for input in inputs() {
             let uid = input["uid"] as? String ?? ""
             guard uid != preferred else { continue }
-            let name = input["name"] as? String ?? "Microphone"
+            let available = input["available"] as? Bool ?? true
+            let name = (input["name"] as? String ?? "Microphone") + (available ? "" : " (unavailable)")
             let entry = NSMenuItem(title: name, action: #selector(toggleFallback(_:)), keyEquivalent: "")
             entry.representedObject = uid
             entry.state = fallbacks.contains(uid) ? .on : .off
@@ -145,7 +165,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let submenu = NSMenu()
         let allowed = Set(report["allowedUIDs"] as? [String] ?? [])
         for input in inputs() where (input["bluetooth"] as? Bool ?? false) || (input["continuity"] as? Bool ?? false) {
-            let name = input["name"] as? String ?? "Microphone"
+            let available = input["available"] as? Bool ?? true
+            let name = (input["name"] as? String ?? "Microphone") + (available ? "" : " (unavailable)")
             let uid = input["uid"] as? String ?? ""
             let entry = NSMenuItem(title: name, action: #selector(toggleAllowed(_:)), keyEquivalent: "")
             entry.representedObject = uid
@@ -192,6 +213,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 case .failure:
                     self.statusProblem = "Helper status is unavailable"
                 }
+                self.notices.observe(report: self.report)
                 let policy = self.report["policy"] as? String
                 let quality = self.report["quality"] as? String
                 if !self.statusProblem.isEmpty { self.item.button?.title = "Mic" }
@@ -303,8 +325,71 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         else { for uid in allowed { arguments += ["--allow-input-uid", uid] } }
         runInstalled(arguments)
     }
+    @objc private func openSettings() {
+        if settings == nil { settings = SettingsWindowController(helper: helper) }
+        settings?.show(report: report)
+    }
+    @objc private func connectBluetooth(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        runInstalled(["connect", "--name", name], timeout: 12)
+    }
+    @objc private func disconnectBluetooth(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        runInstalled(["disconnect", "--name", name], timeout: 12)
+    }
     @objc private func openSound() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!)
+    }
+
+    func performPause() { runInstalled(["pause"]) }
+    func performResume() { runInstalled(["resume"]) }
+    func performUseHeadset() { runInstalled(["use-headset"]) }
+
+    private func togglePauseFromShortcut() {
+        if (report["policy"] as? String) == "paused" { performResume() }
+        else { performPause() }
+    }
+
+    private func bluetoothMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: "Bluetooth Devices", action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        let devices = report["bluetoothDevices"] as? [[String: Any]] ?? []
+        for device in devices {
+            let name = device["name"] as? String ?? "Device"
+            let connected = device["connected"] as? Bool ?? false
+            let entry = NSMenuItem(title: "\(name) — \(connected ? "Disconnect" : "Connect")",
+                                   action: connected ? #selector(disconnectBluetooth(_:)) : #selector(connectBluetooth(_:)),
+                                   keyEquivalent: "")
+            entry.representedObject = name
+            entry.target = self
+            submenu.addItem(entry)
+        }
+        if submenu.items.isEmpty {
+            submenu.addItem(withTitle: "No paired Bluetooth devices", action: nil, keyEquivalent: "")
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    private func handle(_ url: URL) {
+        guard url.scheme == "stereoguard" else { return }
+        switch url.host {
+        case "pause": performPause()
+        case "resume": performResume()
+        case "use-headset": performUseHeadset()
+        case "settings": openSettings()
+        case "connect":
+            if let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "name" })?.value {
+                runInstalled(["connect", "--name", name], timeout: 12)
+            }
+        case "disconnect":
+            if let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "name" })?.value {
+                runInstalled(["disconnect", "--name", name], timeout: 12)
+            }
+        default: break
+        }
     }
     @objc private func remove() {
         let alert = NSAlert()
@@ -316,8 +401,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc private func quit() { NSApp.terminate(nil) }
 
-    private func runInstalled(_ arguments: [String]) {
-        do { try call(helper, arguments); refresh() }
+    private func runInstalled(_ arguments: [String], timeout: TimeInterval = 6) {
+        do { try call(helper, arguments, timeout: timeout); refresh() }
         catch { present(error) }
     }
     private func present(_ error: Error) {
@@ -331,15 +416,3 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 private final class MenuOutputBox {
     var data = Data()
 }
-
-if CommandLine.arguments.contains("--smoke-test") {
-    let helper = Bundle.main.resourceURL!.appendingPathComponent("micguard")
-    let process = Process(); process.executableURL = helper; process.arguments = ["help"]
-    do { try process.run(); process.waitUntilExit(); exit(process.terminationStatus) }
-    catch { fputs("Bundled helper could not start: \(error)\n", stderr); exit(1) }
-}
-
-let application = NSApplication.shared
-let delegate = MenuDelegate()
-application.delegate = delegate
-withExtendedLifetime(delegate) { application.run() }
