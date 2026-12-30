@@ -54,6 +54,9 @@ public struct Installer {
             _ = try Storage.pause(at: paths)
             try fm.copyItem(at: paths.pause, to: staged.appendingPathComponent("pause.json"))
         }
+        if fm.fileExists(atPath: paths.knownDevices.path) {
+            try fm.copyItem(at: paths.knownDevices, to: staged.appendingPathComponent("known-devices.json"))
+        }
         let newAgent = try agentData()
         let oldAgent = fm.fileExists(atPath: paths.agent.path) ? try Data(contentsOf: paths.agent) : nil
         let oldMenuAgent = fm.fileExists(atPath: paths.menuAgent.path) ? try Data(contentsOf: paths.menuAgent) : nil

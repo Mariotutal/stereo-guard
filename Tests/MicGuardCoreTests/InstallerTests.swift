@@ -46,10 +46,13 @@ final class FakeService: LoginService {
         try installer.install(binary: binary, configuration: config, service: nil, stageOnly: true)
         let pause = PauseState(paused: true, until: Date(timeIntervalSince1970: 2_000_000_000))
         try Storage.write(pause, to: paths.pause)
+        let remembered = [KnownDevice(name: "USB Mic", uid: "usb-mic", bluetooth: false, continuity: false)]
+        try Storage.write(remembered, to: paths.knownDevices)
         let service = FakeService(); service.loaded = true
         try installer.install(binary: binary, configuration: config, service: service)
         #expect(service.stops == 1); #expect(service.starts == 1)
         #expect(try Storage.pause(at: paths) == pause)
+        #expect(try Storage.read([KnownDevice].self, from: paths.knownDevices) == remembered)
     }
     @Test func testFailedUpgradeRestoresOldBinaryConfigPlistAndLoadedState() throws {
         let installer = Installer(paths: paths)
