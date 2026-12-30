@@ -2,7 +2,7 @@
 
 No Apple Developer membership is required. The prebuilt package is unsigned and unnotarized.
 
-Stereo Guard 0.6.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
+Stereo Guard 0.7.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
 
 ## 1. Download the installer
 
@@ -65,12 +65,16 @@ You can also set fallbacks, allow a specific headset mic, allow Bluetooth headse
 "$HOME/Library/Application Support/StereoGuard/micguard" configure --lock-input-volume current
 "$HOME/Library/Application Support/StereoGuard/micguard" configure --no-notifications
 "$HOME/Library/Application Support/StereoGuard/micguard" use-headset
+"$HOME/Library/Application Support/StereoGuard/micguard" listening
+"$HOME/Library/Application Support/StereoGuard/micguard" meeting
+"$HOME/Library/Application Support/StereoGuard/micguard" pause --until-app 'zoom.us'
 "$HOME/Library/Application Support/StereoGuard/micguard" bluetooth
 "$HOME/Library/Application Support/StereoGuard/micguard" connect --name 'DEVICE_NAME'
 "$HOME/Library/Application Support/StereoGuard/micguard" disconnect --name 'DEVICE_NAME'
+"$HOME/Library/Application Support/StereoGuard/micguard" reconnect
 ```
 
-The menu bar also has Control-Option-Command-P to pause or resume, Control-Option-Command-H to use the headset microphone, and a Settings window. Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, and `stereoguard://use-headset`.
+The menu bar also has Listening and Meeting profiles, pause until a call app quits, reconnect for the last audio headset, and a Settings window. Settings can change the keyboard shortcuts and choose whether the menu opens at login. Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, `stereoguard://listening`, `stereoguard://meeting`, and `stereoguard://reconnect`.
 
 ## Pause and status
 

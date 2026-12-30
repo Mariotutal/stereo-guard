@@ -38,7 +38,10 @@ Stereo Guard is meant to be adjustable:
 - Block or allow the iPhone Continuity microphone
 - Lock the preferred microphone’s input volume, if that device exposes a volume control
 - Connect or disconnect a paired Bluetooth device
-- Open Settings for the less common choices
+- Switch between Listening and Meeting profiles
+- Pause until a call app quits
+- Reconnect the last audio headset
+- Open Settings for the less common choices, including custom shortcuts and menu login
 
 The menu bar is the everyday place for these choices. The same options are available from Terminal, Shortcuts, and AppleScript.
 
@@ -52,7 +55,12 @@ The menu bar is the everyday place for these choices. The same options are avail
 - Shows the headset battery level when macOS reports it
 - Lists apps that are currently using a microphone
 - Keeps a saved microphone visible after it disconnects
+- Shows sample rate and channel count next to Stereo or Call
+- Names the app that is using a microphone when playback drops to Call
+- Warns when Call mode stays on after the preferred microphone is restored
 - Can notify you when playback drops to Call or when the preferred microphone is restored, using Notification Center or a short on-screen notice
+- Lets a Call notice pause protection, use the headset microphone, or keep protecting
+- Warns when the current headset battery is low
 - Starts at login and keeps running if the menu is closed
 
 The helper command is still named `micguard`. That name is the background program Stereo Guard uses.
@@ -116,7 +124,9 @@ Keyboard shortcuts:
 - **Control-Option-Command-P**: pause or resume protection
 - **Control-Option-Command-H**: use the headset microphone
 
-Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, and `stereoguard://use-headset`.
+Those shortcuts can be changed in Settings. Settings can also assign a shortcut to connect or disconnect a Bluetooth device.
+
+Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, `stereoguard://listening`, `stereoguard://meeting`, `stereoguard://use-headset`, and `stereoguard://reconnect`. AppleScript can also run `pause protection`, `start listening`, `start meeting`, `reconnect headset`, and `get playback`. The app includes Shortcuts actions such as Pause Stereo Guard, Start Listening Profile, and Get Stereo Guard Playback.
 
 Closing the menu does not stop protection. The login helper keeps running.
 
@@ -136,11 +146,15 @@ micguard configure --allow-input-uid 'HEADSET_MIC_UID'
 micguard configure --block-continuity
 micguard configure --lock-input-volume current
 micguard use-headset
+micguard listening
+micguard meeting
 micguard pause --minutes 30
+micguard pause --until-app 'zoom.us'
 micguard resume
 micguard bluetooth
 micguard connect --name 'DEVICE_NAME'
 micguard disconnect --name 'DEVICE_NAME'
+micguard reconnect
 micguard status
 ```
 

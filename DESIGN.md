@@ -54,7 +54,9 @@ Pause lets the user keep a headset mic on purpose. Timed pauses expire automatic
 
 Stable Core Audio UIDs are stored locally. Device names are used only for display. A saved microphone stays listed after it disconnects.
 
-The menu bar app also owns global shortcuts, notices, the Settings window, Shortcuts URLs, and AppleScript commands. Those controls call the helper. They do not enforce microphone policy themselves.
+The menu bar app also owns global shortcuts, notices, the Settings window, Shortcuts actions, Shortcuts URLs, and AppleScript commands. Those controls call the helper. They do not enforce microphone policy themselves.
+
+Call-mode diagnosis names the apps that currently have an input stream and says what to change in those apps. If Call mode stays on after the preferred microphone is restored, Stereo Guard reports that an app may have opened the headset microphone by name. Pause can last until a named app quits. Listening and Meeting profiles are helper commands: Listening resumes protection, and Meeting pauses protection and selects the headset microphone.
 
 ## Quality and clients
 

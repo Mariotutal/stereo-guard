@@ -78,3 +78,17 @@ Hosted Intel CI compiles and runs tests; it is not a substitute for physical Int
 - After `test-input`, the helper restored the MacBook microphone and a 360×84 Stereo Guard HUD appeared on screen.
 - Built and structurally checked `dist/StereoGuard-0.6.0-universal-preview-unsigned.pkg`.
 - Local install was upgraded to 0.6.0. Final routing: MacBook Pro Microphone input, Zone Vibe 100 output, Stereo, battery 60%.
+
+## Stereo Guard 0.7.0 local preview
+
+- Added Call-mode app diagnosis, lingering Call warning, output format display, actionable notices, Listening and Meeting profiles, pause until a call app quits, reconnect, custom shortcuts, low-battery notice, menu-login toggle, and Shortcuts actions.
+- 26 Swift Testing tests passed locally.
+- Live helper reported Stereo, `44.1 kHz, 2 channels`, and Zone Vibe 100 battery at 60%.
+- Meeting profile paused protection, selected the Zone Vibe 100 microphone, and playback moved to Call mode at `16 kHz, 1 channel`.
+- Listening profile restored the MacBook microphone. Playback returned to Stereo at `44.1 kHz, 2 channels`.
+- Pause until a missing app name cleared on the next status check.
+- AppleScript `get playback` returned `Stereo, 44.1 kHz, 2 channels`.
+- Settings showed the login toggle, shortcut change buttons, and the new Shortcuts URLs.
+- App Intents are compiled into the menu app. This Mac has Command Line Tools only, so the Shortcuts metadata file was not generated.
+- Built and structurally checked `dist/StereoGuard-0.7.0-universal-preview-unsigned.pkg`.
+- Local install was upgraded to 0.7.0. Final routing: MacBook Pro Microphone input, Zone Vibe 100 output, Stereo.
