@@ -2,7 +2,7 @@
 
 No Apple Developer membership is required. The prebuilt package is unsigned and unnotarized.
 
-Stereo Guard 0.7.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
+Stereo Guard 0.8.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
 
 ## 1. Download the installer
 
@@ -39,6 +39,10 @@ sh build.sh
 .build/native/micguard status
 ```
 
+## Upgrade from an earlier Stereo Guard
+
+Installing the package replaces the app, not the running helper. Quit the old menu, open Stereo Guard again, and choose **Update Helper**. From Terminal, run `micguard install` with the new helper. Settings, shortcuts, and remembered microphones stay in place.
+
 ## Upgrade from Zone Vibe Mic Guard
 
 If the older helper is already running, install Stereo Guard and choose **Enable**, or run `micguard install`. Stereo Guard stops the older login item and copies a valid preferred-microphone choice forward.
@@ -57,9 +61,9 @@ You can also set fallbacks, allow a specific headset mic, allow Bluetooth headse
 
 ```sh
 "$HOME/Library/Application Support/StereoGuard/micguard" configure \
-  --fallback-input-uid 'FALLBACK_MIC_UID'
+  --add-fallback-input-uid 'FALLBACK_MIC_UID'
 "$HOME/Library/Application Support/StereoGuard/micguard" configure \
-  --allow-input-uid 'HEADSET_MIC_UID'
+  --add-allowed-input-uid 'HEADSET_MIC_UID'
 "$HOME/Library/Application Support/StereoGuard/micguard" configure --allow-bluetooth
 "$HOME/Library/Application Support/StereoGuard/micguard" configure --block-continuity
 "$HOME/Library/Application Support/StereoGuard/micguard" configure --lock-input-volume current
@@ -74,7 +78,7 @@ You can also set fallbacks, allow a specific headset mic, allow Bluetooth headse
 "$HOME/Library/Application Support/StereoGuard/micguard" reconnect
 ```
 
-The menu bar also has Listening and Meeting profiles, pause until a call app quits, reconnect for the last audio headset, and a Settings window. Settings can change the keyboard shortcuts and choose whether the menu opens at login. Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, `stereoguard://listening`, `stereoguard://meeting`, and `stereoguard://reconnect`.
+The menu bar also has Listening and Meeting profiles, pause until a call app quits, reconnect for the last audio headset, and a Settings window. `--remove-fallback-input-uid`, `--remove-allowed-input-uid`, `--add-blocked-input-uid`, and `--remove-blocked-input-uid` work the same way. Settings can change the keyboard shortcuts and choose whether the menu opens at login. Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, `stereoguard://listening`, `stereoguard://meeting`, and `stereoguard://reconnect`.
 
 ## Pause and status
 
@@ -92,4 +96,4 @@ The menu bar can do the same pause and resume actions. Closing the menu does not
 "$HOME/Library/Application Support/StereoGuard/micguard" uninstall
 ```
 
-Then move **Stereo Guard** from the home Applications folder to Trash if you installed the package.
+This deletes the helper and its settings. Then move **Stereo Guard** from the home Applications folder to Trash if you installed the package.

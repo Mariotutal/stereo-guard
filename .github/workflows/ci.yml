@@ -7,7 +7,7 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Test policy and installer rollback
+      - name: Test core and enforcement loop
         run: swift test --disable-xctest
       - name: Build native helper
         run: sh build.sh
@@ -15,6 +15,7 @@ jobs:
         run: |
           .build/native/micguard install --stage-root "$RUNNER_TEMP/micguard stage & paths" \
             --preferred-input-uid test-mic
+          .build/native/micguard install --stage-root "$RUNNER_TEMP/micguard stage & paths"
           plutil -lint "$RUNNER_TEMP/micguard stage & paths/Library/LaunchAgents/local.stereoguard.plist"
       - name: Build universal installer preview
         run: bash Installer/build-package.sh

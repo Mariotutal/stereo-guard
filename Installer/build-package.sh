@@ -7,6 +7,11 @@ if [[ $# -gt 1 || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   printf 'Usage: bash Installer/build-package.sh [major.minor.patch]\n' >&2
   exit 1
 fi
+# The app and helper compare compiled-in versions, so the package must agree with them.
+if [[ "$version" != "$(cat VERSION)" ]]; then
+  printf 'VERSION is %s, not %s.\n' "$(cat VERSION)" "$version" >&2
+  exit 1
+fi
 application_identity=${MICGUARD_APPLICATION_IDENTITY:-}
 installer_identity=${MICGUARD_INSTALLER_IDENTITY:-}
 notary_profile=${MICGUARD_NOTARY_PROFILE:-}
@@ -22,10 +27,7 @@ app_name='Stereo Guard.app'
 app="$work_dir/payload/Applications/$app_name"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
 for build_arch in arm64 x86_64; do
-  MICGUARD_ARCH="$build_arch" MICGUARD_BUILD_DIR="$work_dir/$build_arch" sh build.sh
-  xcrun swiftc -O -swift-version 5 -target "$build_arch-apple-macos13.0" \
-    Installer/*.swift -framework Carbon -framework UserNotifications -framework AppIntents \
-    -o "$work_dir/$build_arch/StereoGuardMenu"
+  MICGUARD_ARCH="$build_arch" MICGUARD_BUILD_DIR="$work_dir/$build_arch" sh build.sh app
 done
 xcrun lipo -create "$work_dir/arm64/micguard" "$work_dir/x86_64/micguard" \
   -output "$app/Contents/Resources/micguard"

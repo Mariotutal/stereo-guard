@@ -92,3 +92,19 @@ Hosted Intel CI compiles and runs tests; it is not a substitute for physical Int
 - App Intents are compiled into the menu app. This Mac has Command Line Tools only, so the Shortcuts metadata file was not generated.
 - Built and structurally checked `dist/StereoGuard-0.7.0-universal-preview-unsigned.pkg`.
 - Local install was upgraded to 0.7.0. Final routing: MacBook Pro Microphone input, Zone Vibe 100 output, Stereo.
+
+## Stereo Guard 0.8.0 local preview
+
+Checked on macOS 27.2.1, Apple Silicon, Command Line Tools only. Live runs used a redirected home folder until the final install.
+
+- 57 Swift Testing tests passed with `sh build.sh test`, including the enforcement loop with a fake audio system. `swift test` still cannot load the package manifest with this Mac's Command Line Tools.
+- The new `status` reported the real 0.7.0 helper as needing an update, and took 0.14 s.
+- A staged install kept 0.7.0 settings byte for byte. The staged helper reported version 0.8.0, and pause, resume, and fallback edits took effect.
+- The menu app ran for 30 s without starting a process. It showed the "not protecting" notice after its helper was stopped.
+- AppleScript returned playback, paused, and resumed. It received an error when no headset was available, and when the helper version differed.
+- Menu contents and the Settings window were rendered from the real controllers and inspected.
+- Built and structurally checked `dist/StereoGuard-0.8.0-universal-preview-unsigned.pkg`. It contains no App Intents metadata.
+- The package was then installed on this Mac over 0.7.0 and the helper upgraded with `micguard install`, the command behind Update Helper. The saved settings files were unchanged and protection was active afterwards.
+- On the installed copy, pause and resume worked from the command and from `stereoguard://` links, launchd restarted a killed helper within a second, and the menu app started no processes in 20 s.
+
+Not tested for 0.8.0: restoring from a real headset; Call notices and headset attribution during a call; Bluetooth connect, disconnect, and reconnect; pressing the global shortcuts or recording a new one; sleep/wake, reboot, and an audio-service restart; a non-English Mac; Intel and older macOS.

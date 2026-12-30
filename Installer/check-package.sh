@@ -26,4 +26,9 @@ for binary in "$app/Contents/MacOS/StereoGuardMenu" "$app/Contents/Resources/mic
 done
 codesign --verify --strict "$app"
 "$app/Contents/MacOS/StereoGuardMenu" --smoke-test >/dev/null
-printf 'PASS: home-only package, no install scripts/settings payload, universal code-signature integrity, native helper smoke test.\n'
+# The smoke test proves app and helper match each other; this ties both to the package.
+test "$("$app/Contents/Resources/micguard" version)" = "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
+if [[ ! -d "$app/Contents/Resources/Metadata.appintents" ]]; then
+  printf 'NOTE: no App Intents metadata. The Shortcuts app will not list Stereo Guard actions; do not advertise them.\n'
+fi
+printf 'PASS: home-only package, no install scripts/settings payload, universal code-signature integrity, matching app and helper versions.\n'

@@ -31,7 +31,7 @@ Stereo Guard is meant to be adjustable:
 
 - Pick the preferred microphone
 - Add fallback microphones, used only when the preferred one is unavailable
-- Always allow a specific headset or Continuity microphone
+- Always allow, or always block, a specific microphone
 - Use the headset microphone now; this pauses protection and selects that mic
 - Pause for 15 minutes, 30 minutes, 1 hour, or until you resume
 - Block or allow Bluetooth headset microphones
@@ -51,7 +51,7 @@ The menu bar is the everyday place for these choices. The same options are avail
 - Leaves speakers, output volume, and EQ unchanged
 - Works with any Bluetooth or Bluetooth LE headset, not only Zone Vibe 100
 - Respects USB and other microphones you have not chosen to block
-- Shows **Stereo**, **Call**, **Paused**, or **Mic** in the menu bar
+- Shows **Stereo**, **Call**, **Paused**, or **Mic** in the menu bar, and says so when protection is not working
 - Shows the headset battery level when macOS reports it
 - Lists apps that are currently using a microphone
 - Keeps a saved microphone visible after it disconnects
@@ -116,6 +116,9 @@ Leave Stereo Guard running. The menu bar title is the current state:
 - **Call**: playback has dropped to call mode
 - **Paused**: protection is off for now
 - **Mic**: protection is on, and the current output is not a Bluetooth headset
+- **Off**: the helper is not running, so nothing is protected
+- **Update**: the helper is from another version; choose **Update Helper**
+- **Check**: protection needs attention; the menu says why
 
 Open the menu to see the current microphone, output device, headset battery when macOS reports it, apps using a microphone, and the choices above.
 
@@ -126,9 +129,13 @@ Keyboard shortcuts:
 
 Those shortcuts can be changed in Settings. Settings can also assign a shortcut to connect or disconnect a Bluetooth device.
 
-Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, `stereoguard://listening`, `stereoguard://meeting`, `stereoguard://use-headset`, and `stereoguard://reconnect`. AppleScript can also run `pause protection`, `start listening`, `start meeting`, `reconnect headset`, and `get playback`. The app includes Shortcuts actions such as Pause Stereo Guard, Start Listening Profile, and Get Stereo Guard Playback.
+Shortcuts and AppleScript can use `stereoguard://pause`, `stereoguard://resume`, `stereoguard://listening`, `stereoguard://meeting`, `stereoguard://use-headset`, `stereoguard://reconnect`, and `stereoguard://settings`. `stereoguard://connect?name=NAME` and `stereoguard://disconnect?name=NAME` change one Bluetooth device. Other apps on the Mac can open these links too. AppleScript can also run `pause protection`, `start listening`, `start meeting`, `reconnect headset`, and `get playback`. AppleScript waits for the action and receives an error if it fails.
 
 Closing the menu does not stop protection. The login helper keeps running.
+
+## Update
+
+Install the new version, quit the old menu, open Stereo Guard again, and choose **Update Helper**. Your settings are kept.
 
 ## If you already use Zone Vibe Mic Guard
 
@@ -141,8 +148,8 @@ Your current Zone Vibe helper can stay installed until you choose to enable Ster
 ```sh
 micguard devices
 micguard configure --preferred-input-uid 'PREFERRED_MIC_UID'
-micguard configure --fallback-input-uid 'FALLBACK_MIC_UID'
-micguard configure --allow-input-uid 'HEADSET_MIC_UID'
+micguard configure --add-fallback-input-uid 'FALLBACK_MIC_UID'
+micguard configure --add-allowed-input-uid 'HEADSET_MIC_UID'
 micguard configure --block-continuity
 micguard configure --lock-input-volume current
 micguard use-headset
@@ -168,7 +175,7 @@ After a package install, the same commands live at:
 
 ## Remove
 
-From the menu bar, choose **Remove Helper**, then move Stereo Guard from the home Applications folder to Trash.
+From the menu bar, choose **Remove Helper**. This also deletes your Stereo Guard settings. Then move Stereo Guard from the home Applications folder to Trash.
 
 From Terminal:
 

@@ -6,12 +6,12 @@ The GitHub repository is `Mariotutal/stereo-guard`. The older name `zone-vibe-mi
 
 ## Prepare a release
 
-1. Update `VERSION`, versioned links in installation docs, and release notes. Run the native test suite and package checks. Record untested hardware and any CI infrastructure limitations.
+1. Update `VERSION` and `Sources/StereoGuardCore/ProductVersion.swift` (the build refuses a mismatch), versioned links in installation docs, and release notes. Run `sh build.sh test` and the package checks. If the check reports missing App Intents metadata, do not advertise Shortcuts actions. Record untested hardware and any CI infrastructure limitations.
 2. Commit changes and create an annotated `vVERSION` tag. Do not move an already published release tag.
 3. From that exact clean checkout, run:
 
 ```sh
-bash scripts/prepare-release.sh 0.7.0
+bash scripts/prepare-release.sh 0.8.0
 ```
 
 This builds and validates the unsigned package, creates a source tarball from the Git tag, and writes `dist/SHA256SUMS`. No signing credentials or Apple account are used. No files are uploaded by the script.
@@ -19,12 +19,12 @@ This builds and validates the unsigned package, creates a source tarball from th
 ## Review and publish
 
 ```sh
-git push origin main v0.7.0
-gh release create v0.7.0 --verify-tag --prerelease --latest=false \
-  --title 'v0.7.0 — Stereo Guard preview' \
-  --notes-file docs/releases/v0.7.0.md \
-  dist/StereoGuard-0.7.0-universal-preview-unsigned.pkg \
-  dist/stereo-guard-0.7.0.tar.gz dist/SHA256SUMS
+git push origin main v0.8.0
+gh release create v0.8.0 --verify-tag --prerelease --latest=false \
+  --title 'v0.8.0 — Stereo Guard preview' \
+  --notes-file docs/releases/v0.8.0.md \
+  dist/StereoGuard-0.8.0-universal-preview-unsigned.pkg \
+  dist/stereo-guard-0.8.0.tar.gz dist/SHA256SUMS
 ```
 
 Keep preview releases marked as prereleases while hardware coverage is incomplete. Inspect the uploaded assets and download/check their checksums before announcing.
@@ -32,7 +32,7 @@ Keep preview releases marked as prereleases while hardware coverage is incomplet
 ## Update the Homebrew tap
 
 ```sh
-ruby Homebrew/render-formula.rb 0.7.0 dist/stereo-guard-0.7.0.tar.gz \
+ruby Homebrew/render-formula.rb 0.8.0 dist/stereo-guard-0.8.0.tar.gz \
   > /path/to/homebrew-tap/Formula/stereo-guard.rb
 ```
 
