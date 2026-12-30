@@ -36,7 +36,7 @@ ruby Homebrew/render-formula.rb 0.8.0 dist/stereo-guard-0.8.0.tar.gz \
   > /path/to/homebrew-tap/Formula/stereo-guard.rb
 ```
 
-Review and commit the resulting formula to [Mariotutal/homebrew-tap](https://github.com/Mariotutal/homebrew-tap). Keep `Formula/zone-vibe-mic-guard.rb` until the new formula is published, then replace it or leave a short alias. Test the exact published archive:
+Review and commit the resulting formula to [Mariotutal/homebrew-tap](https://github.com/Mariotutal/homebrew-tap). The tap's `formula_renames.json` maps the old `zone-vibe-mic-guard` name to `stereo-guard`; keep it. Test the exact published archive:
 
 ```sh
 brew install --build-from-source mariotutal/tap/stereo-guard

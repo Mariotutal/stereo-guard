@@ -80,7 +80,7 @@ If sound is still thin, set the call app’s microphone to **System Default** or
 
 ### Download the installer
 
-1. Download the latest installer from [Releases](https://github.com/Mariotutal/stereo-guard/releases). Until a newer package is published, the current public package may still be the earlier Zone Vibe Mic Guard 0.3.0 preview.
+1. Download the latest installer from [Releases](https://github.com/Mariotutal/stereo-guard/releases).
 2. Open the package and install it.
 3. Open **Stereo Guard** from the Applications folder in your home folder.
 4. In the menu bar, choose **Enable**.
@@ -91,11 +91,11 @@ This preview is unsigned. If macOS blocks it, open **System Settings → Privacy
 
 ```sh
 brew tap mariotutal/tap
-brew install --build-from-source mariotutal/tap/zone-vibe-mic-guard
+brew install --build-from-source mariotutal/tap/stereo-guard
 micguard install
 ```
 
-The Homebrew formula name stays `zone-vibe-mic-guard` until a Stereo Guard release is published.
+Homebrew installs the `micguard` command and helper, without the menu bar app. If you installed the older `zone-vibe-mic-guard` formula, run `brew update`, `brew upgrade mariotutal/tap/stereo-guard`, then `micguard install`.
 
 ### Build from source
 

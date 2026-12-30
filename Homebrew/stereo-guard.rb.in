@@ -2,7 +2,6 @@ class StereoGuard < Formula
   desc "Keep Bluetooth headphones in stereo by restoring a preferred microphone"
   homepage "https://github.com/Mariotutal/stereo-guard"
   url "https://github.com/Mariotutal/stereo-guard/releases/download/v@VERSION@/stereo-guard-@VERSION@.tar.gz"
-  version "@VERSION@"
   sha256 "@SHA256@"
   license "MIT"
 

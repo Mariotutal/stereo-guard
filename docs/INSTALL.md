@@ -2,7 +2,7 @@
 
 No Apple Developer membership is required. The prebuilt package is unsigned and unnotarized.
 
-Stereo Guard 0.8.0 is the current source in this repository. The latest published GitHub release may still be Zone Vibe Mic Guard 0.3.0 until a Stereo Guard package is uploaded.
+The current release is the [Stereo Guard 0.8.0 preview](https://github.com/Mariotutal/stereo-guard/releases/tag/v0.8.0).
 
 ## 1. Download the installer
 
@@ -18,16 +18,16 @@ The installer places files only in your home folder. It does not ask for an admi
 
 ## 2. Homebrew
 
-Until a Stereo Guard release is published, Homebrew still installs the earlier formula:
-
 ```sh
 brew tap mariotutal/tap
-brew install --build-from-source mariotutal/tap/zone-vibe-mic-guard
+brew install --build-from-source mariotutal/tap/stereo-guard
 micguard install
 micguard status
 ```
 
-Homebrew compiles the versioned source on your Mac. It does not start the login helper during `brew install`. Run `micguard install` to activate it.
+Homebrew compiles the versioned source on your Mac. It does not start the login helper during `brew install`. Run `micguard install` to activate it. The menu bar app is only in the installer.
+
+The formula was called `zone-vibe-mic-guard` before 0.8.0. To move from it, run `brew update`, `brew upgrade mariotutal/tap/stereo-guard`, then `micguard install`.
 
 ## 3. Build from source
 
