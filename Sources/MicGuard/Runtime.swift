@@ -94,11 +94,17 @@ final class GuardRuntime {
     private func check() {
         do {
             let configuration = try Storage.configuration(at: paths)
-            let pause = try Storage.pause(at: paths)
+            var pause = try Storage.pause(at: paths)
+            if pause.paused, let app = pause.untilApp, !AppPresence.isRunning(named: app) {
+                pause = PauseState()
+                try Storage.write(pause, to: paths.pause)
+            }
             // Pausing also suppresses pending restore verification and retries.
-            if pause.isPaused(at: Date()) {
+            if pause.isPaused(at: Date(), untilAppRunning: pause.untilApp.map { AppPresence.isRunning(named: $0) } ?? true) {
                 verificationUID = nil; failures = 0; nextAttempt = .distantPast
-                report("paused", "Automatic microphone restoration is paused.")
+                let waiting = pause.untilApp.map { "Automatic microphone restoration is paused until \($0) quits." }
+                    ?? "Automatic microphone restoration is paused."
+                report("paused", waiting)
                 return
             }
             guard Date() >= nextAttempt else { return }

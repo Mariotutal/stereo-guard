@@ -162,8 +162,22 @@ public struct Configuration: Codable, Equatable {
 public struct PauseState: Codable, Equatable {
     public var paused: Bool
     public var until: Date?
-    public init(paused: Bool = false, until: Date? = nil) { self.paused = paused; self.until = until }
-    public func isPaused(at date: Date) -> Bool { paused && (until.map { date < $0 } ?? true) }
+    public var untilApp: String?
+    public init(paused: Bool = false, until: Date? = nil, untilApp: String? = nil) {
+        self.paused = paused; self.until = until; self.untilApp = untilApp
+    }
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        paused = try container.decodeIfPresent(Bool.self, forKey: .paused) ?? false
+        until = try container.decodeIfPresent(Date.self, forKey: .until)
+        untilApp = try container.decodeIfPresent(String.self, forKey: .untilApp)
+    }
+    public func isPaused(at date: Date, untilAppRunning: Bool = true) -> Bool {
+        guard paused else { return false }
+        if let until, date >= until { return false }
+        if untilApp != nil && !untilAppRunning { return false }
+        return true
+    }
 }
 
 public enum Decision: Equatable {

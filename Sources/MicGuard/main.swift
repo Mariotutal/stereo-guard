@@ -16,7 +16,7 @@ Stereo Guard — keep Bluetooth playback in stereo
                      [--lock-input-volume current|NUMBER | --unlock-input-volume]
                      [--notifications | --no-notifications]
   micguard status [--json]
-  micguard pause [--minutes NUMBER]
+  micguard pause [--minutes NUMBER] [--until-app NAME]
   micguard resume
   micguard use-headset
   micguard bluetooth
@@ -41,7 +41,7 @@ struct Arguments {
         let valueOptions: [String: Set<String>] = [
             "install": ["--blocked-input-uid", "--preferred-input-uid", "--stage-root"],
             "configure": ["--blocked-input-uid", "--preferred-input-uid", "--lock-input-volume"],
-            "pause": ["--minutes"],
+            "pause": ["--minutes", "--until-app"],
             "connect": ["--name"],
             "disconnect": ["--name"],
         ]
@@ -149,8 +149,17 @@ func announceSettingsChange() {
         settingsNotification, object: String(getuid()), userInfo: nil, deliverImmediately: true)
 }
 
+func resolvedPause(at paths: InstallationPaths) -> PauseState {
+    var pause = (try? Storage.pause(at: paths)) ?? PauseState()
+    if pause.paused, let app = pause.untilApp, !AppPresence.isRunning(named: app) {
+        pause = PauseState()
+        try? Storage.write(pause, to: paths.pause)
+    }
+    return pause
+}
+
 func currentReport(paths: InstallationPaths, service: LaunchService) throws -> StatusReport {
-    let pause = (try? Storage.pause(at: paths)) ?? PauseState()
+    let pause = resolvedPause(at: paths)
     let configuration = try? Storage.configuration(at: paths)
     let audio = try Audio.snapshot()
     let quality = PlaybackQuality.assess(output: audio.output)
@@ -181,7 +190,7 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
                                     fallbackUIDs: configuration?.fallbackInputUIDs ?? [],
                                     allowedUIDs: configuration?.allowedInputUIDs ?? [])
     return StatusReport(
-        policy: pause.isPaused(at: Date()) ? "paused" : "enabled",
+        policy: pause.isPaused(at: Date(), untilAppRunning: pause.untilApp.map { AppPresence.isRunning(named: $0) } ?? true) ? "paused" : "enabled",
         input: audio.input?.name ?? "Unavailable",
         output: audio.output?.name ?? "Unavailable",
         quality: quality.rawValue,
@@ -204,6 +213,7 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
         callCause: diagnosis.cause,
         callAdvice: diagnosis.advice,
         lingeringCall: diagnosis.lingering,
+        pauseUntilApp: pause.untilApp ?? "",
         batteryPercent: batteryLevel ?? -1
     )
 }
@@ -293,10 +303,13 @@ func main() throws {
             return
         }
         let configuration = try? Storage.configuration(at: paths)
-        let pause = try Storage.pause(at: paths)
+        let pause = resolvedPause(at: paths)
         print("Login service: \(report.helper)")
-        print("Policy: \(pause.isPaused(at: Date()) ? "PAUSED" : "enabled")")
-        if let until = pause.until, pause.isPaused(at: Date()) { print("Resumes at: \(until)") }
+        print("Policy: \(report.policy == "paused" ? "PAUSED" : "enabled")")
+        if let until = pause.until, report.policy == "paused" { print("Resumes at: \(until)") }
+        if !report.pauseUntilApp.isEmpty, report.policy == "paused" {
+            print("Resumes when \(report.pauseUntilApp) quits")
+        }
         if let configuration {
             print("Preferred UID: \(configuration.preferredInputUID)")
             if !configuration.fallbackInputUIDs.isEmpty {
@@ -330,9 +343,18 @@ func main() throws {
             }
             until = Date().addingTimeInterval(minutes * 60)
         }
-        try Storage.write(PauseState(paused: true, until: until), to: paths.pause)
+        let untilApp = arguments.values["--until-app"]
+        if arguments.values["--minutes"] != nil && untilApp != nil {
+            throw GuardError("Choose either --minutes or --until-app.")
+        }
+        if let untilApp, untilApp.isEmpty { throw GuardError("Pause requires a non-empty app name.") }
+        try Storage.write(PauseState(paused: true, until: until, untilApp: untilApp), to: paths.pause)
         announceSettingsChange()
-        print("Restoration paused\(until.map { " until \($0)" } ?? " until you run 'resume'").")
+        if let untilApp {
+            print("Restoration paused until \(untilApp) quits.")
+        } else {
+            print("Restoration paused\(until.map { " until \($0)" } ?? " until you run 'resume'").")
+        }
     case "resume":
         _ = try Storage.configuration(at: paths)
         try Storage.write(PauseState(), to: paths.pause)
@@ -371,7 +393,7 @@ func main() throws {
         print("Paused protection and selected \(headset.name). Resume when you want stereo playback again.")
     case "once":
         let config = try Storage.configuration(at: paths)
-        let pause = try Storage.pause(at: paths)
+        let pause = resolvedPause(at: paths)
         let audio = try Audio.snapshot()
         switch Policy.decide(configuration: config, pause: pause, now: Date(), current: audio.input, devices: audio.devices) {
         case .restore(let id):

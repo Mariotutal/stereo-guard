@@ -77,6 +77,9 @@ import Foundation
         let timed = PauseState(paused: true, until: now.addingTimeInterval(60))
         #expect(decide(headset, pause: timed, now: now) == .paused)
         #expect(decide(headset, pause: timed, now: now.addingTimeInterval(60)) == .restore(2))
+        let untilApp = PauseState(paused: true, untilApp: "zoom.us")
+        #expect(untilApp.isPaused(at: now, untilAppRunning: true))
+        #expect(!untilApp.isPaused(at: now, untilAppRunning: false))
     }
     @Test func testCallDiagnosisNamesTheAppAndLingeringCallMode() {
         let named = CallDiagnosis.explain(quality: .callMode, inputName: "MacBook Microphone",

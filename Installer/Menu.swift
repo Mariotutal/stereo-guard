@@ -95,6 +95,10 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(allowMenu())
         menu.addItem(.separator())
         if policy == "paused" {
+            let untilApp = report["pauseUntilApp"] as? String ?? ""
+            if !untilApp.isEmpty {
+                menu.addItem(withTitle: "Paused until \(untilApp) quits", action: nil, keyEquivalent: "")
+            }
             let resumeItem = menu.addItem(withTitle: "Resume protection", action: #selector(resume), keyEquivalent: "p")
             resumeItem.keyEquivalentModifierMask = [.control, .option, .command]
         } else {
@@ -103,6 +107,9 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: "Pause 1 hour", action: #selector(pauseHour), keyEquivalent: "")
             let pauseItem = menu.addItem(withTitle: "Pause until I resume", action: #selector(pauseForever), keyEquivalent: "p")
             pauseItem.keyEquivalentModifierMask = [.control, .option, .command]
+            if let app = clients.first {
+                menu.addItem(withTitle: "Pause until \(app) quits", action: #selector(pauseUntilCallApp), keyEquivalent: "")
+            }
         }
         menu.addItem(bluetoothMenu())
         let bluetoothBlocked = report["blockBluetooth"] as? Bool ?? true
@@ -288,6 +295,10 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func pauseHalfHour() { runInstalled(["pause", "--minutes", "30"]) }
     @objc private func pauseHour() { runInstalled(["pause", "--minutes", "60"]) }
     @objc private func pauseForever() { runInstalled(["pause"]) }
+    @objc private func pauseUntilCallApp() {
+        guard let app = (report["clients"] as? [String])?.first else { return }
+        runInstalled(["pause", "--until-app", app])
+    }
     @objc private func resume() { runInstalled(["resume"]) }
     @objc private func useHeadset() { runInstalled(["use-headset"]) }
     @objc private func toggleBluetooth() {
