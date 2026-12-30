@@ -107,6 +107,9 @@ final class GuardRuntime {
                 verificationUID = nil
                 if audio.input?.uid == expected {
                     report("active", "Preferred microphone restored and verified.")
+                    // Keep this health message visible until the next check, so the
+                    // menu can notice the restore instead of only the following idle state.
+                    return
                 } else if let current = audio.input, configuration.blocks(current) {
                     // Bluetooth-wide blocking often has no single blocked UID, so
                     // retry whenever the restored input is still a blocked device.
