@@ -18,6 +18,7 @@ public struct InstallationPaths {
     public var pause: URL { directory.appendingPathComponent("pause.json") }
     public var health: URL { directory.appendingPathComponent("health.json") }
     public var knownDevices: URL { directory.appendingPathComponent("known-devices.json") }
+    public var lastAudioDevice: URL { directory.appendingPathComponent("last-audio-device.json") }
     public var menuApp: URL { home.appendingPathComponent("Applications/Stereo Guard.app") }
 }
 
@@ -96,6 +97,7 @@ public struct StatusReport: Codable, Equatable {
     public var callAdvice: String
     public var lingeringCall: Bool
     public var pauseUntilApp: String
+    public var lastAudioDevice: String
     public var batteryPercent: Int
 
     public init(product: String = "Stereo Guard", policy: String, input: String, output: String,
@@ -105,7 +107,7 @@ public struct StatusReport: Codable, Equatable {
                 battery: String = "", notifications: Bool = true, inputs: [StatusInput] = [],
                 bluetoothDevices: [StatusBluetooth] = [], outputFormat: String = "",
                 callCause: String = "", callAdvice: String = "", lingeringCall: Bool = false,
-                pauseUntilApp: String = "", batteryPercent: Int = -1) {
+                pauseUntilApp: String = "", lastAudioDevice: String = "", batteryPercent: Int = -1) {
         self.product = product; self.policy = policy; self.input = input; self.output = output
         self.quality = quality; self.qualityDetail = qualityDetail; self.clients = clients
         self.health = health; self.helper = helper
@@ -115,6 +117,6 @@ public struct StatusReport: Codable, Equatable {
         self.inputs = inputs; self.bluetoothDevices = bluetoothDevices
         self.outputFormat = outputFormat; self.callCause = callCause; self.callAdvice = callAdvice
         self.lingeringCall = lingeringCall; self.pauseUntilApp = pauseUntilApp
-        self.batteryPercent = batteryPercent
+        self.lastAudioDevice = lastAudioDevice; self.batteryPercent = batteryPercent
     }
 }

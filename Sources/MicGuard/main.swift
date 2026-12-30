@@ -24,6 +24,7 @@ Stereo Guard — keep Bluetooth playback in stereo
   micguard bluetooth
   micguard connect --name NAME
   micguard disconnect --name NAME
+  micguard reconnect
   micguard once
   micguard test-input       Deliberately selects a Bluetooth headset mic
   micguard uninstall
@@ -58,7 +59,7 @@ struct Arguments {
         ]
         let known = Set(valueOptions.keys).union(listOptions.keys).union(flagOptions.keys)
             .union(["devices", "resume", "once", "test-input", "uninstall", "run", "help", "--help",
-                    "use-headset", "bluetooth", "listening", "meeting"])
+                    "use-headset", "bluetooth", "listening", "meeting", "reconnect"])
         guard known.contains(command) else { throw GuardError("Unknown command '\(command)'. Run 'micguard help'.") }
         var parsed: [String: String] = [:]
         var parsedLists: [String: [String]] = [:]
@@ -176,6 +177,16 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
     let diagnosis = CallDiagnosis.explain(quality: quality, inputName: audio.input?.name ?? "",
                                           preferredName: preferredName, clients: clients,
                                           inputIsPreferred: audio.input?.uid == configuration?.preferredInputUID)
+    let bluetooth = BluetoothRadio.statusDevices()
+    var lastAudio = (try? Storage.read(LastAudioDevice.self, from: paths.lastAudioDevice))?.name ?? ""
+    if let connected = bluetooth.first(where: { $0.audio && $0.connected }) {
+        lastAudio = connected.name
+        if FileManager.default.fileExists(atPath: paths.directory.path) {
+            try? Storage.write(LastAudioDevice(name: lastAudio), to: paths.lastAudioDevice)
+        }
+    } else if lastAudio.isEmpty, let output = audio.output, output.isBluetooth {
+        lastAudio = output.name
+    }
     let liveInputs = audio.devices.filter(\.hasInput).map { device in
         StatusInput(name: device.name, uid: device.uid, bluetooth: device.isBluetooth,
                     continuity: device.isContinuity, current: device.id == audio.inputID,
@@ -209,13 +220,14 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
         battery: battery,
         notifications: configuration?.notificationsEnabled ?? true,
         inputs: inputs,
-        bluetoothDevices: BluetoothRadio.statusDevices(),
+        bluetoothDevices: bluetooth,
         outputFormat: OutputFormat.label(sampleRate: audio.output?.sampleRate ?? 0,
                                          channels: audio.output?.outputChannels ?? 0),
         callCause: diagnosis.cause,
         callAdvice: diagnosis.advice,
         lingeringCall: diagnosis.lingering,
         pauseUntilApp: pause.untilApp ?? "",
+        lastAudioDevice: lastAudio,
         batteryPercent: batteryLevel ?? -1
     )
 }
@@ -387,6 +399,12 @@ func main() throws {
     case "meeting":
         try useHeadset(paths: paths)
         print("Meeting profile: protection is paused and the headset microphone is selected.")
+    case "reconnect":
+        let last = (try? Storage.read(LastAudioDevice.self, from: paths.lastAudioDevice))?.name
+            ?? BluetoothRadio.statusDevices().first(where: { $0.audio })?.name
+        guard let last, !last.isEmpty else { throw GuardError("No previous audio headset is saved.") }
+        try BluetoothRadio.connect(named: last)
+        print("Connected \(last).")
     case "bluetooth":
         for device in BluetoothRadio.statusDevices() {
             print("\(device.name)\(device.connected ? " [connected]" : " [not connected]")\(device.audio ? " [audio]" : "")")

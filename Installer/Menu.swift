@@ -113,6 +113,14 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 menu.addItem(withTitle: "Pause until \(app) quits", action: #selector(pauseUntilCallApp), keyEquivalent: "")
             }
         }
+        if let last = report["lastAudioDevice"] as? String, !last.isEmpty {
+            let connected = (report["bluetoothDevices"] as? [[String: Any]] ?? [])
+                .contains(where: { ($0["name"] as? String) == last && ($0["connected"] as? Bool ?? false) })
+            if !connected {
+                let item = menu.addItem(withTitle: "Reconnect \(last)", action: #selector(reconnectLast), keyEquivalent: "")
+                item.representedObject = last
+            }
+        }
         menu.addItem(bluetoothMenu())
         let bluetoothBlocked = report["blockBluetooth"] as? Bool ?? true
         menu.addItem(withTitle: bluetoothBlocked ? "Allow Bluetooth Headset Microphones" : "Block Bluetooth Headset Microphones",
@@ -305,6 +313,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func useHeadset() { runInstalled(["use-headset"]) }
     @objc private func listening() { runInstalled(["listening"]) }
     @objc private func meeting() { runInstalled(["meeting"]) }
+    @objc private func reconnectLast() { runInstalled(["reconnect"], timeout: 12) }
     @objc private func toggleBluetooth() {
         let blocked = report["blockBluetooth"] as? Bool ?? true
         runInstalled(["configure", blocked ? "--allow-bluetooth" : "--block-bluetooth"])
@@ -370,6 +379,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func performUseHeadset() { runInstalled(["use-headset"]) }
     func performListening() { runInstalled(["listening"]) }
     func performMeeting() { runInstalled(["meeting"]) }
+    func performReconnect() { runInstalled(["reconnect"], timeout: 12) }
 
     private func togglePauseFromShortcut() {
         if (report["policy"] as? String) == "paused" { performResume() }
@@ -405,6 +415,7 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "use-headset": performUseHeadset()
         case "listening": performListening()
         case "meeting": performMeeting()
+        case "reconnect": performReconnect()
         case "settings": openSettings()
         case "connect":
             if let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
