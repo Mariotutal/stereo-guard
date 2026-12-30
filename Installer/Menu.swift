@@ -381,6 +381,11 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func performListening() { runInstalled(["listening"]) }
     func performMeeting() { runInstalled(["meeting"]) }
     func performReconnect() { runInstalled(["reconnect"], timeout: 12) }
+    func playbackSummary() -> String {
+        let quality = report["qualityDetail"] as? String ?? "Unknown"
+        let format = report["outputFormat"] as? String ?? ""
+        return format.isEmpty ? quality : "\(quality), \(format)"
+    }
 
     private func toggleBluetoothDevice(named name: String) {
         let devices = report["bluetoothDevices"] as? [[String: Any]] ?? []

@@ -79,6 +79,8 @@ final class SettingsWindowController: NSWindowController {
         addLabel("stereoguard://meeting")
         addLabel("stereoguard://use-headset")
         addLabel("tell application \"Stereo Guard\" to pause protection")
+        addLabel("tell application \"Stereo Guard\" to start listening")
+        addLabel("tell application \"Stereo Guard\" to start meeting")
         addHeading("Bluetooth devices")
         let devices = report["bluetoothDevices"] as? [[String: Any]] ?? []
         if devices.isEmpty {

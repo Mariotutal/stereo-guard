@@ -11,5 +11,18 @@
     <command name="use headset microphone" code="SGrdhead" description="Pause protection and select a headset microphone.">
       <cocoa class="StereoGuardHeadsetCommand"/>
     </command>
+    <command name="start listening" code="SGrdlstn" description="Turn protection on for stereo listening.">
+      <cocoa class="StereoGuardListeningCommand"/>
+    </command>
+    <command name="start meeting" code="SGrdmeet" description="Pause protection and select the headset microphone.">
+      <cocoa class="StereoGuardMeetingCommand"/>
+    </command>
+    <command name="reconnect headset" code="SGrdrcnt" description="Reconnect the last audio headset.">
+      <cocoa class="StereoGuardReconnectCommand"/>
+    </command>
+    <command name="get playback" code="SGrdplay" description="Return the current Stereo or Call diagnosis.">
+      <cocoa class="StereoGuardPlaybackCommand"/>
+      <result type="text"/>
+    </command>
   </suite>
 </dictionary>
