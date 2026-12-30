@@ -24,13 +24,15 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" dist
 for build_arch in arm64 x86_64; do
   MICGUARD_ARCH="$build_arch" MICGUARD_BUILD_DIR="$work_dir/$build_arch" sh build.sh
   xcrun swiftc -O -swift-version 5 -target "$build_arch-apple-macos13.0" \
-    Installer/Menu.swift -o "$work_dir/$build_arch/StereoGuardMenu"
+    Installer/*.swift -framework Carbon -framework UserNotifications \
+    -o "$work_dir/$build_arch/StereoGuardMenu"
 done
 xcrun lipo -create "$work_dir/arm64/micguard" "$work_dir/x86_64/micguard" \
   -output "$app/Contents/Resources/micguard"
 xcrun lipo -create "$work_dir/arm64/StereoGuardMenu" "$work_dir/x86_64/StereoGuardMenu" \
   -output "$app/Contents/MacOS/StereoGuardMenu"
 cp LICENSE "$app/Contents/Resources/LICENSE.txt"
+cp Installer/StereoGuard.sdef "$app/Contents/Resources/StereoGuard.sdef"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -45,6 +47,18 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleScriptEnabled</key><true/>
+  <key>OSAScriptingDefinition</key><string>StereoGuard.sdef</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Stereo Guard connects or disconnects a Bluetooth device when you ask it to.</string>
+  <key>NSUserNotificationsUsageDescription</key><string>Stereo Guard can tell you when playback drops to Call or when the preferred microphone is restored.</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>io.github.mariotutal.stereo-guard</string>
+      <key>CFBundleURLSchemes</key>
+      <array><string>stereoguard</string></array>
+    </dict>
+  </array>
 </dict></plist>
 EOF
 plutil -lint "$app/Contents/Info.plist"

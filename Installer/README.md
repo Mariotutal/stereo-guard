@@ -4,19 +4,19 @@ The installer places **Stereo Guard.app** in the current user's `~/Applications`
 
 There are no package preinstall/postinstall scripts. Installation is restricted to the current-user home domain. It does not guess a console user, run microphone configuration as root, or activate anything for other accounts. The installer itself does not change a running helper; **Enable** is the explicit activation/upgrade step. No compiler, Python, or Terminal is needed by the recipient.
 
-The menu bar also provides microphone choice, fallbacks, allow lists, Bluetooth and Continuity blocking, optional input-volume lock, timed pause, resume, headset battery when macOS reports it, and helper removal. Removing the helper leaves the menu app in place; remove the app from `~/Applications` as well for a complete removal. Closing the menu leaves the login helper running.
+The menu bar also provides microphone choice, fallbacks, allow lists, Bluetooth and Continuity blocking, optional input-volume lock, timed pause, resume, headset battery when macOS reports it, Settings, keyboard shortcuts, Bluetooth connect or disconnect, and helper removal. Removing the helper leaves the menu app in place; remove the app from `~/Applications` as well for a complete removal. Closing the menu leaves the login helper running.
 
 ## Build a local preview
 
 ```sh
-bash Installer/build-package.sh 0.5.0
+bash Installer/build-package.sh 0.6.0
 ```
 
 This cross-compiles the menu app and helper for Apple Silicon and Intel with a macOS 13 deployment target, combines each pair into universal binaries, and packages them with Apple's `pkgbuild`/`productbuild`. Build tools are only needed on the developer's Mac.
 
 Outputs in `dist/`:
 
-- `StereoGuard-0.5.0-universal-preview-unsigned.pkg`
+- `StereoGuard-0.6.0-universal-preview-unsigned.pkg`
 - Its SHA-256 checksum.
 - `Stereo Guard.app` for local smoke testing.
 
@@ -30,7 +30,7 @@ Use identities already provisioned in the build keychain:
 export MICGUARD_APPLICATION_IDENTITY='Developer ID Application: YOUR NAME (TEAMID)'
 export MICGUARD_INSTALLER_IDENTITY='Developer ID Installer: YOUR NAME (TEAMID)'
 export MICGUARD_NOTARY_PROFILE='YOUR_EXISTING_NOTARYTOOL_KEYCHAIN_PROFILE'
-bash Installer/build-package.sh 0.5.0
+bash Installer/build-package.sh 0.6.0
 ```
 
 Both identities are required when signing is requested. The script signs embedded executable code and the app with the application identity and hardened runtime, signs the package with the installer identity, then submits/staples/verifies notarization when a profile is supplied. Without that profile, `signed` does not imply `notarized`.
@@ -40,7 +40,7 @@ Certificates/private keys and notarization credentials must remain outside the r
 ## Verification
 
 ```sh
-pkgutil --expand-full dist/StereoGuard-0.5.0-universal-preview-unsigned.pkg /tmp/stereoguard-pkg-review
+pkgutil --expand-full dist/StereoGuard-0.6.0-universal-preview-unsigned.pkg /tmp/stereoguard-pkg-review
 "dist/Stereo Guard.app/Contents/MacOS/StereoGuardMenu" --smoke-test
 ```
 

@@ -16,6 +16,9 @@ test ! -e "$payload/Library"
 test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.mariotutal.stereo-guard
 test "$(plutil -extract LSMinimumSystemVersion raw -o - "$app/Contents/Info.plist")" = 13.0
 test "$(plutil -extract LSUIElement raw -o - "$app/Contents/Info.plist")" = true
+test "$(plutil -extract NSAppleScriptEnabled raw -o - "$app/Contents/Info.plist")" = true
+test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw -o - "$app/Contents/Info.plist")" = stereoguard
+test -f "$app/Contents/Resources/StereoGuard.sdef"
 for binary in "$app/Contents/MacOS/StereoGuardMenu" "$app/Contents/Resources/micguard"; do
   architectures=" $(xcrun lipo -archs "$binary") "
   [[ "$architectures" == *' arm64 '* && "$architectures" == *' x86_64 '* ]]
