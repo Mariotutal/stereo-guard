@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<dictionary title="Stereo Guard Terminology">
+  <suite name="Stereo Guard Suite" code="SGrd" description="Stereo Guard playback protection">
+    <command name="pause protection" code="SGrdpaus" description="Pause microphone restoration.">
+      <cocoa class="StereoGuardPauseCommand"/>
+    </command>
+    <command name="resume protection" code="SGrdresu" description="Resume microphone restoration.">
+      <cocoa class="StereoGuardResumeCommand"/>
+    </command>
+    <command name="use headset microphone" code="SGrdhead" description="Pause protection and select a headset microphone.">
+      <cocoa class="StereoGuardHeadsetCommand"/>
+    </command>
+  </suite>
+</dictionary>
