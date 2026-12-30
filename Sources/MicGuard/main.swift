@@ -18,6 +18,8 @@ Stereo Guard — keep Bluetooth playback in stereo
   micguard status [--json]
   micguard pause [--minutes NUMBER] [--until-app NAME]
   micguard resume
+  micguard listening
+  micguard meeting
   micguard use-headset
   micguard bluetooth
   micguard connect --name NAME
@@ -56,7 +58,7 @@ struct Arguments {
         ]
         let known = Set(valueOptions.keys).union(listOptions.keys).union(flagOptions.keys)
             .union(["devices", "resume", "once", "test-input", "uninstall", "run", "help", "--help",
-                    "use-headset", "bluetooth"])
+                    "use-headset", "bluetooth", "listening", "meeting"])
         guard known.contains(command) else { throw GuardError("Unknown command '\(command)'. Run 'micguard help'.") }
         var parsed: [String: String] = [:]
         var parsedLists: [String: [String]] = [:]
@@ -238,6 +240,23 @@ func startMenuAgentIfNeeded(paths: InstallationPaths) {
     }
 }
 
+func useHeadset(paths: InstallationPaths) throws {
+    let config = try Storage.configuration(at: paths)
+    let audio = try Audio.snapshot()
+    guard let headset = headsetMicrophone(in: audio.devices, output: audio.output, configuration: config) else {
+        throw GuardError("No headset microphone is available.")
+    }
+    let previousPause = try Storage.pause(at: paths)
+    try Storage.write(PauseState(paused: true), to: paths.pause)
+    do { try Audio.setInput(headset.id) }
+    catch {
+        try? Storage.write(previousPause, to: paths.pause)
+        throw error
+    }
+    announceSettingsChange()
+    print("Paused protection and selected \(headset.name). Resume when you want stereo playback again.")
+}
+
 func headsetMicrophone(in devices: [InputDevice], output: InputDevice?, configuration: Configuration) -> InputDevice? {
     let candidates = devices.filter { $0.hasInput && $0.isAlive && ($0.isBluetooth || configuration.blocks($0) || $0.isContinuity) }
     if let output {
@@ -360,6 +379,14 @@ func main() throws {
         try Storage.write(PauseState(), to: paths.pause)
         announceSettingsChange()
         print("Restoration enabled. The helper checks within five seconds.")
+    case "listening":
+        _ = try Storage.configuration(at: paths)
+        try Storage.write(PauseState(), to: paths.pause)
+        announceSettingsChange()
+        print("Listening profile: protection is on.")
+    case "meeting":
+        try useHeadset(paths: paths)
+        print("Meeting profile: protection is paused and the headset microphone is selected.")
     case "bluetooth":
         for device in BluetoothRadio.statusDevices() {
             print("\(device.name)\(device.connected ? " [connected]" : " [not connected]")\(device.audio ? " [audio]" : "")")
@@ -377,20 +404,7 @@ func main() throws {
         try BluetoothRadio.disconnect(named: name)
         print("Disconnected \(name).")
     case "use-headset":
-        let config = try Storage.configuration(at: paths)
-        let audio = try Audio.snapshot()
-        guard let headset = headsetMicrophone(in: audio.devices, output: audio.output, configuration: config) else {
-            throw GuardError("No headset microphone is available.")
-        }
-        let previousPause = try Storage.pause(at: paths)
-        try Storage.write(PauseState(paused: true), to: paths.pause)
-        do { try Audio.setInput(headset.id) }
-        catch {
-            try? Storage.write(previousPause, to: paths.pause)
-            throw error
-        }
-        announceSettingsChange()
-        print("Paused protection and selected \(headset.name). Resume when you want stereo playback again.")
+        try useHeadset(paths: paths)
     case "once":
         let config = try Storage.configuration(at: paths)
         let pause = resolvedPause(at: paths)

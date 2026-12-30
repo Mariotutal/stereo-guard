@@ -88,6 +88,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: health, action: nil, keyEquivalent: "")
         }
         menu.addItem(.separator())
+        menu.addItem(withTitle: "Listening profile", action: #selector(listening), keyEquivalent: "")
+        menu.addItem(withTitle: "Meeting profile", action: #selector(meeting), keyEquivalent: "")
         menu.addItem(microphoneMenu())
         menu.addItem(fallbackMenu())
         let headsetItem = menu.addItem(withTitle: "Use Headset Microphone", action: #selector(useHeadset), keyEquivalent: "h")
@@ -301,6 +303,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc private func resume() { runInstalled(["resume"]) }
     @objc private func useHeadset() { runInstalled(["use-headset"]) }
+    @objc private func listening() { runInstalled(["listening"]) }
+    @objc private func meeting() { runInstalled(["meeting"]) }
     @objc private func toggleBluetooth() {
         let blocked = report["blockBluetooth"] as? Bool ?? true
         runInstalled(["configure", blocked ? "--allow-bluetooth" : "--block-bluetooth"])
@@ -364,6 +368,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func performPause() { runInstalled(["pause"]) }
     func performResume() { runInstalled(["resume"]) }
     func performUseHeadset() { runInstalled(["use-headset"]) }
+    func performListening() { runInstalled(["listening"]) }
+    func performMeeting() { runInstalled(["meeting"]) }
 
     private func togglePauseFromShortcut() {
         if (report["policy"] as? String) == "paused" { performResume() }
@@ -397,6 +403,8 @@ final class MenuDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "pause": performPause()
         case "resume": performResume()
         case "use-headset": performUseHeadset()
+        case "listening": performListening()
+        case "meeting": performMeeting()
         case "settings": openSettings()
         case "connect":
             if let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?

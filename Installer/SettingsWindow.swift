@@ -70,6 +70,8 @@ final class SettingsWindowController: NSWindowController {
         addHeading("Shortcuts app and AppleScript")
         addLabel("stereoguard://pause")
         addLabel("stereoguard://resume")
+        addLabel("stereoguard://listening")
+        addLabel("stereoguard://meeting")
         addLabel("stereoguard://use-headset")
         addLabel("tell application \"Stereo Guard\" to pause protection")
         addHeading("Bluetooth devices")
