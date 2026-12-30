@@ -15,5 +15,6 @@ xcrun swiftc -O -swift-version 5 -emit-library -static -emit-module \
   -o "$build_dir/libMicGuardCore.a"
 xcrun swiftc -O -swift-version 5 -target "$build_arch-apple-macos13.0" \
   -I "$build_dir" -L "$build_dir" -lMicGuardCore \
+  -framework IOBluetooth \
   Sources/MicGuard/*.swift -o "$build_dir/micguard"
 printf '\nBuilt: %s/micguard (%s)\n' "$build_dir" "$build_arch"

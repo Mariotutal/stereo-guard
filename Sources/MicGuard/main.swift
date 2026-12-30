@@ -14,10 +14,14 @@ Stereo Guard — keep Bluetooth playback in stereo
                      [--block-bluetooth | --allow-bluetooth]
                      [--block-continuity | --allow-continuity]
                      [--lock-input-volume current|NUMBER | --unlock-input-volume]
+                     [--notifications | --no-notifications]
   micguard status [--json]
   micguard pause [--minutes NUMBER]
   micguard resume
   micguard use-headset
+  micguard bluetooth
+  micguard connect --name NAME
+  micguard disconnect --name NAME
   micguard once
   micguard test-input       Deliberately selects a Bluetooth headset mic
   micguard uninstall
@@ -38,6 +42,8 @@ struct Arguments {
             "install": ["--blocked-input-uid", "--preferred-input-uid", "--stage-root"],
             "configure": ["--blocked-input-uid", "--preferred-input-uid", "--lock-input-volume"],
             "pause": ["--minutes"],
+            "connect": ["--name"],
+            "disconnect": ["--name"],
         ]
         let listOptions: [String: Set<String>] = [
             "configure": ["--fallback-input-uid", "--allow-input-uid"],
@@ -45,10 +51,12 @@ struct Arguments {
         let flagOptions: [String: Set<String>] = [
             "status": ["--json"],
             "configure": ["--block-bluetooth", "--allow-bluetooth", "--block-continuity",
-                          "--allow-continuity", "--unlock-input-volume"],
+                          "--allow-continuity", "--unlock-input-volume",
+                          "--notifications", "--no-notifications"],
         ]
         let known = Set(valueOptions.keys).union(listOptions.keys).union(flagOptions.keys)
-            .union(["devices", "resume", "once", "test-input", "uninstall", "run", "help", "--help", "use-headset"])
+            .union(["devices", "resume", "once", "test-input", "uninstall", "run", "help", "--help",
+                    "use-headset", "bluetooth"])
         guard known.contains(command) else { throw GuardError("Unknown command '\(command)'. Run 'micguard help'.") }
         var parsed: [String: String] = [:]
         var parsedLists: [String: [String]] = [:]
@@ -110,6 +118,8 @@ struct Arguments {
         if flags.contains("--allow-bluetooth") { configuration.blockBluetoothInputs = false }
         if flags.contains("--block-continuity") { configuration.blockContinuityInputs = true }
         if flags.contains("--allow-continuity") { configuration.blockContinuityInputs = false }
+        if flags.contains("--notifications") { configuration.notificationsEnabled = true }
+        if flags.contains("--no-notifications") { configuration.notificationsEnabled = false }
         if flags.contains("--unlock-input-volume") {
             configuration.lockInputVolume = false
             configuration.lockedInputVolume = nil
@@ -149,11 +159,21 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
     let batteries = AccessoryBatteryReader.levels()
     let battery = audio.output.flatMap { AccessoryBattery.level(for: $0.name, in: batteries) }
         .map { "\($0)%" } ?? ""
-    let inputs = audio.devices.filter(\.hasInput).map { device in
+    let liveInputs = audio.devices.filter(\.hasInput).map { device in
         StatusInput(name: device.name, uid: device.uid, bluetooth: device.isBluetooth,
                     continuity: device.isContinuity, current: device.id == audio.inputID,
                     allowed: configuration?.allowedInputUIDs.contains(device.uid) ?? false)
     }
+    let remembered = (try? Storage.read([KnownDevice].self, from: paths.knownDevices)) ?? []
+    let liveKnown = liveInputs.map { KnownDevice(name: $0.name, uid: $0.uid, bluetooth: $0.bluetooth, continuity: $0.continuity) }
+    let updatedKnown = DeviceMemory.remember(live: liveKnown, previous: remembered)
+    if FileManager.default.fileExists(atPath: paths.directory.path), updatedKnown != remembered {
+        try? Storage.write(updatedKnown, to: paths.knownDevices)
+    }
+    let inputs = DeviceMemory.merge(live: liveInputs, remembered: updatedKnown,
+                                    preferredUID: configuration?.preferredInputUID ?? "",
+                                    fallbackUIDs: configuration?.fallbackInputUIDs ?? [],
+                                    allowedUIDs: configuration?.allowedInputUIDs ?? [])
     return StatusReport(
         policy: pause.isPaused(at: Date()) ? "paused" : "enabled",
         input: audio.input?.name ?? "Unavailable",
@@ -170,7 +190,9 @@ func currentReport(paths: InstallationPaths, service: LaunchService) throws -> S
         blockContinuity: configuration?.blockContinuityInputs ?? false,
         lockInputVolume: configuration?.lockInputVolume ?? false,
         battery: battery,
-        inputs: inputs
+        notifications: configuration?.notificationsEnabled ?? true,
+        inputs: inputs,
+        bluetoothDevices: BluetoothRadio.statusDevices()
     )
 }
 
@@ -274,12 +296,16 @@ func main() throws {
             print("Bluetooth inputs: \(configuration.blockBluetoothInputs ? "blocked" : "allowed")")
             print("Continuity inputs: \(configuration.blockContinuityInputs ? "blocked" : "allowed")")
             print("Input volume lock: \(configuration.lockInputVolume ? "on" : "off")")
+            print("Notifications: \(configuration.notificationsEnabled ? "on" : "off")")
         }
         print("Helper: \(report.health)")
         print("Input: \(report.input)\nOutput: \(report.output)")
         print("Playback: \(report.qualityDetail)")
         if !report.battery.isEmpty { print("Battery: \(report.battery)") }
         print("Apps using a microphone: \(report.clients.isEmpty ? "none" : report.clients.joined(separator: ", "))")
+        for device in report.bluetoothDevices where device.audio {
+            print("Bluetooth: \(device.name) (\(device.connected ? "connected" : "not connected"))")
+        }
     case "pause":
         _ = try Storage.configuration(at: paths)
         var until: Date?
@@ -297,6 +323,22 @@ func main() throws {
         try Storage.write(PauseState(), to: paths.pause)
         announceSettingsChange()
         print("Restoration enabled. The helper checks within five seconds.")
+    case "bluetooth":
+        for device in BluetoothRadio.statusDevices() {
+            print("\(device.name)\(device.connected ? " [connected]" : " [not connected]")\(device.audio ? " [audio]" : "")")
+        }
+    case "connect":
+        guard let name = arguments.values["--name"], !name.isEmpty else {
+            throw GuardError("Connect requires --name.")
+        }
+        try BluetoothRadio.connect(named: name)
+        print("Connected \(name).")
+    case "disconnect":
+        guard let name = arguments.values["--name"], !name.isEmpty else {
+            throw GuardError("Disconnect requires --name.")
+        }
+        try BluetoothRadio.disconnect(named: name)
+        print("Disconnected \(name).")
     case "use-headset":
         let config = try Storage.configuration(at: paths)
         let audio = try Audio.snapshot()
