@@ -62,12 +62,13 @@ public struct Configuration: Codable, Equatable {
     public var blockContinuityInputs: Bool
     public var lockInputVolume: Bool
     public var lockedInputVolume: Float?
+    public var notificationsEnabled: Bool
 
     public init(preferredInputUID: String, blockedInputUID: String = "",
                 blockBluetoothInputs: Bool = true, fallbackInputUIDs: [String] = [],
                 allowedInputUIDs: [String] = [], blockContinuityInputs: Bool = false,
                 lockInputVolume: Bool = false, lockedInputVolume: Float? = nil,
-                version: Int = 3) throws {
+                notificationsEnabled: Bool = true, version: Int = 3) throws {
         self.version = version
         self.preferredInputUID = preferredInputUID
         self.fallbackInputUIDs = fallbackInputUIDs
@@ -77,6 +78,7 @@ public struct Configuration: Codable, Equatable {
         self.blockContinuityInputs = blockContinuityInputs
         self.lockInputVolume = lockInputVolume
         self.lockedInputVolume = lockedInputVolume
+        self.notificationsEnabled = notificationsEnabled
         try validate()
     }
 
@@ -98,6 +100,7 @@ public struct Configuration: Codable, Equatable {
         blockContinuityInputs = try container.decodeIfPresent(Bool.self, forKey: .blockContinuityInputs) ?? false
         lockInputVolume = try container.decodeIfPresent(Bool.self, forKey: .lockInputVolume) ?? false
         lockedInputVolume = try container.decodeIfPresent(Float.self, forKey: .lockedInputVolume)
+        notificationsEnabled = try container.decodeIfPresent(Bool.self, forKey: .notificationsEnabled) ?? true
         if version < 3 { version = 3 }
     }
 
