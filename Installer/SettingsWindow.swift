@@ -64,6 +64,8 @@ final class SettingsWindowController: NSWindowController {
                   action: #selector(toggleVolume))
         addToggle("Show notices", on: report["notifications"] as? Bool ?? true,
                   action: #selector(toggleNotifications))
+        addToggle("Open the menu at login", on: MenuLogin.isEnabled,
+                  action: #selector(toggleMenuLogin))
         let settings = MenuSettingsStore.load()
         addHeading("Shortcuts")
         addLabel("\(settings.pauseShortcut.label) pauses or resumes protection.")
@@ -145,6 +147,17 @@ final class SettingsWindowController: NSWindowController {
     @objc private func toggleNotifications() {
         let on = report["notifications"] as? Bool ?? true
         run(["configure", on ? "--no-notifications" : "--notifications"])
+    }
+    @objc private func toggleMenuLogin() {
+        do {
+            try MenuLogin.setEnabled(!MenuLogin.isEnabled)
+            var settings = MenuSettingsStore.load()
+            settings.menuLoginEnabled = MenuLogin.isEnabled
+            MenuSettingsStore.save(settings)
+            rebuild()
+        } catch {
+            present(error.localizedDescription)
+        }
     }
     @objc private func changePauseShortcut() {
         guard let shortcut = ShortcutRecorder.record(title: "Pause shortcut") else { return }
