@@ -117,6 +117,30 @@ import Foundation
         }
         _ = try Configuration(preferredInputUID: "mic", lockInputVolume: true, lockedInputVolume: 0.4)
     }
+    @Test func testBluetoothCatalogParsesConnectedAndSavedDevices() {
+        let text = """
+        Bluetooth:
+              Connected:
+                  Zone Vibe 100:
+                      Address: 00:11:22:33:44:55
+                      Minor Type: Headset
+              Not Connected:
+                  LinkBuds S:
+                      Address: 66:77:88:99:AA:BB
+                      Minor Type: Headphones
+        """
+        let devices = BluetoothCatalog.parse(text)
+        #expect(devices.contains(where: { $0.name == "Zone Vibe 100" && $0.connected && $0.isAudio }))
+        #expect(devices.contains(where: { $0.name == "LinkBuds S" && !$0.connected && $0.isAudio }))
+    }
+    @Test func testRememberedMicrophonesStayVisibleWhenDisconnected() {
+        let live = [StatusInput(name: builtIn.name, uid: builtIn.uid, bluetooth: false,
+                                continuity: false, current: true, allowed: false)]
+        let remembered = [KnownDevice(name: external.name, uid: external.uid, bluetooth: false, continuity: false)]
+        let merged = DeviceMemory.merge(live: live, remembered: remembered, preferredUID: builtIn.uid,
+                                        fallbackUIDs: [external.uid], allowedUIDs: [])
+        #expect(merged.contains(where: { $0.uid == self.external.uid && !$0.available }))
+    }
     @Test func testAccessoryBatteryParserReadsPmsetOutput() {
         let text = """
         Now drawing from 'AC Power'

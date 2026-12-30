@@ -17,6 +17,7 @@ public struct InstallationPaths {
     public var configuration: URL { directory.appendingPathComponent("configuration.json") }
     public var pause: URL { directory.appendingPathComponent("pause.json") }
     public var health: URL { directory.appendingPathComponent("health.json") }
+    public var knownDevices: URL { directory.appendingPathComponent("known-devices.json") }
     public var menuApp: URL { home.appendingPathComponent("Applications/Stereo Guard.app") }
 }
 
@@ -60,10 +61,13 @@ public struct StatusInput: Codable, Equatable {
     public var continuity: Bool
     public var current: Bool
     public var allowed: Bool
+    public var available: Bool
 
-    public init(name: String, uid: String, bluetooth: Bool, continuity: Bool, current: Bool, allowed: Bool) {
+    public init(name: String, uid: String, bluetooth: Bool, continuity: Bool, current: Bool, allowed: Bool,
+                available: Bool = true) {
         self.name = name; self.uid = uid; self.bluetooth = bluetooth
         self.continuity = continuity; self.current = current; self.allowed = allowed
+        self.available = available
     }
 }
 
@@ -84,18 +88,22 @@ public struct StatusReport: Codable, Equatable {
     public var blockContinuity: Bool
     public var lockInputVolume: Bool
     public var battery: String
+    public var notifications: Bool
     public var inputs: [StatusInput]
+    public var bluetoothDevices: [StatusBluetooth]
 
     public init(product: String = "Stereo Guard", policy: String, input: String, output: String,
                 quality: String, qualityDetail: String, clients: [String], health: String, helper: String,
                 preferredUID: String = "", fallbackUIDs: [String] = [], allowedUIDs: [String] = [],
                 blockBluetooth: Bool = true, blockContinuity: Bool = false, lockInputVolume: Bool = false,
-                battery: String = "", inputs: [StatusInput] = []) {
+                battery: String = "", notifications: Bool = true, inputs: [StatusInput] = [],
+                bluetoothDevices: [StatusBluetooth] = []) {
         self.product = product; self.policy = policy; self.input = input; self.output = output
         self.quality = quality; self.qualityDetail = qualityDetail; self.clients = clients
         self.health = health; self.helper = helper
         self.preferredUID = preferredUID; self.fallbackUIDs = fallbackUIDs; self.allowedUIDs = allowedUIDs
         self.blockBluetooth = blockBluetooth; self.blockContinuity = blockContinuity
-        self.lockInputVolume = lockInputVolume; self.battery = battery; self.inputs = inputs
+        self.lockInputVolume = lockInputVolume; self.battery = battery; self.notifications = notifications
+        self.inputs = inputs; self.bluetoothDevices = bluetoothDevices
     }
 }
